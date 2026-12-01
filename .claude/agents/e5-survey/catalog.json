@@ -1,7 +1,7 @@
 {
- "generated": "2026-11-10",
+ "generated": "2026-12-01",
  "source": "e5-client-tracker.html ITEMS + VERIFY; CIS references follow the Maester v5.0.0 numbering",
- "count": 271,
+ "count": 284,
  "items": [
   {
    "id": "p1-mfa",
@@ -46,7 +46,8 @@
    "check": "Conditional Access → Policies: חפש Policy עם Grant = Require device to be marked as compliant (או Hybrid joined) על Office 365 / All apps. Insights and reporting: בדוק Success/Failure.",
    "pass": "Policy במצב On (לא Report-only) לכל המשתמשים באפליקציות ארגוניות, עם Exclusions מתועדים בלבד.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "שתי שכבות: ה-Cloud PC הוא מכשיר Intune שעומד ב-Compliance, ומכשירי הקצה נשלטים דרך מדיניות הגישה ל-Cloud PC."
   },
   {
    "id": "p1-signin-risk",
@@ -165,7 +166,8 @@
    "check": "Authentication methods → Activity → Registration by method: % משתמשים עם Authenticator Passwordless / Passkey / WHfB. Intune: האם WHfB policy מוגדרת ופרוסה.",
    "pass": "Pilot פעיל לפחות; ביעד Enterprise: 30% ומעלה מהמשתמשים עם Passwordless/Passkey ו-WHfB policy פרוסה למכשירי Windows.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "ב-Cloud PC ההזדהות החזקה מתבצעת בחיבור דרך Entra. הפעל SSO ב-Provisioning policy כדי ש-Authenticator, FIDO2 או Windows Hello במכשיר הקצה ישמשו גם לכניסה ל-Cloud PC."
   },
   {
    "id": "p1-breakglass",
@@ -333,7 +335,8 @@
    "check": "Intune → Devices → All devices מול Entra → Devices (Registered/Joined) מול Defender → Device inventory: חפש מכשירים שאינם ב-Intune. בדוק Enrollment failures report.",
    "pass": "98% ומעלה מהמכשירים הארגוניים מנוהלים ב-Intune, ומכשירים Unmanaged מתועדים כחריג.",
    "evidence": "השוואת ספירות Intune / Entra / Defender.",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "Cloud PC נרשם ל-Intune אוטומטית ב-Provisioning. בדוק ש-Windows 365 → All Cloud PCs תואם לרשימת המכשירים ב-Intune ושכל Cloud PC ביצע Check-in לאחרונה. מכשירי הקצה שמהם מתחברים הם החלטה נפרדת (בקרת מכשירי קצה)."
   },
   {
    "id": "p2-compliance",
@@ -347,7 +350,8 @@
    "check": "Intune → Devices → Compliance → Policies: Policy לכל Platform בשימוש. Overview: Compliant / Non-compliant / Not evaluated.",
    "pass": "Policy לכל Platform (Windows/macOS/iOS/Android) הכוללת BitLocker, Firewall, AV ו-Min OS, ו-Compliant ב-95% ומעלה.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "ל-Cloud PC נדרשת מדיניות Compliance נפרדת בלי Require BitLocker (בקרת Compliance ל-Cloud PC)."
   },
   {
    "id": "p2-block",
@@ -361,7 +365,8 @@
    "check": "Compliance policy → Actions for noncompliance (Mark noncompliant, Email, Retire) + CA Policy שדורשת Compliant device.",
    "pass": "מכשיר Non-compliant מסומן תוך grace קצר, ו-CA חוסם גישה ממנו (במצב On).",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "שתי שכבות: ה-Cloud PC הוא מכשיר Intune שעומד ב-Compliance, ומכשירי הקצה נשלטים דרך מדיניות הגישה ל-Cloud PC. ודא שדרישת Compliant device לא חוסמת חיבור ל-Cloud PC ממכשיר קצה שמותר לו."
   },
   {
    "id": "p2-autopilot",
@@ -375,7 +380,8 @@
    "check": "Intune → Devices → Enrollment → Windows Autopilot: Deployment profiles, Devices registered, Enrollment Status Page. האם רכש חדש נרשם אוטומטית.",
    "pass": "Profile פעיל עם ESP, מכשירים חדשים נרשמים דרך OEM/Reseller, ו-Device association (אם בשימוש) מוגדר.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpcNA": "Cloud PCs are provisioned by Windows 365 provisioning policies; Windows Autopilot does not apply."
   },
   {
    "id": "p2-updates",
@@ -389,7 +395,8 @@
    "check": "Intune → Devices → Windows → Update rings / Feature update policies / Autopatch. Reports → Windows updates.",
    "pass": "Update rings עם Deferral ו-Deadline, Feature update policy לגרסה נתמכת, ו-95% ומעלה מהמכשירים ב-Quality update עדכני.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "טבעות עדכון ו-Autopatch חלים גם על Cloud PC. אפשר לבחור Windows Autopatch ישירות ב-Provisioning policy."
   },
   {
    "id": "p2-analytics",
@@ -403,7 +410,8 @@
    "check": "Intune → Reports → Endpoint analytics: Startup performance, App reliability, Work from anywhere scores.",
    "pass": "Endpoint analytics מופעל ומקבל נתונים ממכשירים; ה-Score נסקר רבעונית.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "ב-Windows 365 יש גם דוחות ביצועים ואיכות חיבור ל-Cloud PC (Reports → Windows 365). השתמש בהם יחד עם Endpoint analytics לזיהוי Cloud PC בגודל לא מתאים."
   },
   {
    "id": "p2-encrypt",
@@ -417,7 +425,8 @@
    "check": "Intune → Devices → Monitor → Encryption report. Entra → Devices → BitLocker keys: האם Recovery key נשמר לכל מכשיר.",
    "pass": "98% ומעלה מהמכשירים מוצפנים עם Recovery key ב-Entra/Intune; macOS FileVault עם Escrow.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpcNA": "Cloud PC disks are encrypted at rest by Azure Storage server-side encryption; BitLocker is not supported on Cloud PCs."
   },
   {
    "id": "p2-noadmin",
@@ -431,7 +440,8 @@
    "check": "בדגימת מכשירים: בדוק את חברי קבוצת Administrators המקומית (הפקודה למטה). או Intune → Account protection → Local user group membership. Defender TVM: חשיפת Local admin.",
    "pass": "משתמשי קצה אינם Local Admin (או מנוהלים דרך EPM/JIT), ו-LAPS מכסה את חשבון ה-Admin המקומי.",
    "evidence": "",
-   "powershellAlternative": true
+   "powershellAlternative": true,
+   "cloudpc": "Cloud PC: Devices → Windows 365 → User settings: Local admin כבוי בכל המדיניות. Pass: אין User settings עם Local admin פעיל."
   },
   {
    "id": "p2-mam",
@@ -515,7 +525,8 @@
    "check": "Intune → Devices → Device clean-up rules: Enabled / Days. Devices → All devices → Last check-in מעל 90 יום.",
    "pass": "Clean-up rule פעילה (90-180 יום) ולא נותרו מכשירים Stale ללא הצדקה.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "Cloud PC נמחק דרך הסרת רישיון ותקופת החסד, לא דרך Clean-up rules. הכללים רלוונטיים לרשומות מכשיר ישנות בלבד."
   },
   {
    "id": "p2-rbac",
@@ -585,7 +596,8 @@
    "check": "security.microsoft.com → Assets → Devices: Onboarding status לפי OS (Windows / macOS / Linux / Servers). השווה לספירת Intune / CMDB.",
    "pass": "98% ומעלה מהמכשירים והשרתים Onboarded ו-Active, כולל Linux, macOS ו-Servers.",
    "evidence": "ספירת Onboarded מול סך הצי.",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "Cloud PC: Onboarding דרך EDR policy ב-Intune, כמו מחשב רגיל. ודא שכל Cloud PC מופיע ב-Device inventory של Defender."
   },
   {
    "id": "p3-tamper",
@@ -851,7 +863,8 @@
    "check": "Intune → Endpoint security → ASR → Device control policy. Reports → Device control (חסימות USB).",
    "pass": "Removable storage = Block / Read-only לפי מדיניות, עם חריגים לפי Hardware ID ו-Audit פעיל.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpcNA": "Removable storage on Cloud PCs is governed by USB and drive redirection (see the device redirection control)."
   },
   {
    "id": "p4-safelinks",
@@ -1153,7 +1166,8 @@
    "check": "MDCA → Policies → Session policy: Block download ל-Unmanaged / Non-compliant.",
    "pass": "Policy פעילה ב-Block (אחרי Monitor) ל-BYOD על SharePoint/OneDrive/Exchange.",
    "evidence": "",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "עם Cloud PC עדיף לחסום גישה ישירה ל-Microsoft 365 ממכשירים לא מנוהלים (בקרת CA \"רק מ-Cloud PC\"), כך שהמידע נשאר בתוך ה-Cloud PC."
   },
   {
    "id": "p5-oauth",
@@ -1998,7 +2012,8 @@
    "powershellAlternative": false,
    "cis": [
     "5.2.2.9"
-   ]
+   ],
+   "cloudpc": "החרג מהמדיניות את Windows 365, Azure Virtual Desktop, Microsoft Remote Desktop ו-Windows Cloud Login אם מותר להתחבר ל-Cloud PC ממכשיר לא מנוהל."
   },
   {
    "id": "p8-locations",
@@ -2474,7 +2489,8 @@
    "check": "Intune → Devices → All devices (Export, OS version) + Defender → Vulnerability management → Software inventory / End-of-support. סנן Windows 10, Win11 24H2 Home/Pro, Server 2016, Office 2016/2019.",
    "pass": "אפס מכשירים/שרתים/תוכנות מחוץ לתמיכה (או תכנית ESU/החלפה מתועדת עם תאריך).",
    "evidence": "ייצוא OS version + דוח End-of-support מ-Defender.",
-   "powershellAlternative": false
+   "powershellAlternative": false,
+   "cloudpc": "Cloud PC: בדוק את ה-Image בכל Provisioning policy (Gallery של Windows 11 Enterprise או Custom image) ואת גיל ה-Custom images."
   },
   {
    "id": "p2-laps",
@@ -2996,7 +3012,8 @@
    "powershellAlternative": false,
    "cis": [
     "5.1.4.6"
-   ]
+   ],
+   "cloudpcNA": "Cloud PCs have no BitLocker recovery keys."
   },
   {
    "id": "p1-guestaccess",
@@ -4168,6 +4185,202 @@
    "cis": [
     "5.2.2.11"
    ]
+  },
+  {
+   "id": "p2-cpc-provisioning",
+   "pillar": "p2",
+   "priority": "high",
+   "title": "Cloud PC provisioning policies reviewed (join type, network, image, region)",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Windows 365 → Provisioning policies: לכל מדיניות קרא Join type, Network, Image, Region ו-Assignments.",
+   "pass": "כל מדיניות משויכת לקבוצה, Join type הוא Microsoft Entra join (או Hybrid עם סיבה מתועדת), Image של Windows 11 Enterprise נתמך.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-sso",
+   "pillar": "p2",
+   "priority": "high",
+   "title": "Microsoft Entra single sign-on enabled for Cloud PCs",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Windows 365 → Provisioning policies → Properties של כל מדיניות: האם Microsoft Entra single sign-on מסומן.",
+   "pass": "SSO מופעל בכל מדיניות Provisioning.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-compliance",
+   "pillar": "p2",
+   "priority": "high",
+   "title": "Compliance policy fit for Cloud PCs (no BitLocker requirement)",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Compliance: אילו מדיניות חלות על Cloud PC; האם יש Cloud PC במצב Not compliant בגלל Require BitLocker; האם יש פילטר ל-Cloud PC.",
+   "pass": "כל ה-Cloud PC במצב Compliant, ואין מדיניות עם Require BitLocker שחלה עליהם.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-redirection",
+   "pillar": "p2",
+   "priority": "high",
+   "title": "Device redirection restricted (clipboard, drives, USB, printers)",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Configuration: חפש מדיניות Settings catalog עם הגדרות Device and Resource Redirection או Clipboard, שמשויכת ל-Cloud PC.",
+   "pass": "Drive ו-USB redirection חסומים למשתמשים רגילים, Clipboard מוגבל או מוחלט לפי סיווג מידע, והמדיניות חלה על כל ה-Cloud PC.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-screencapture",
+   "pillar": "p2",
+   "priority": "medium",
+   "title": "Screen capture protection and watermarking for sensitive users",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Configuration: מדיניות עם Enable screen capture protection או Enable watermarking, ולמי היא משויכת.",
+   "pass": "שתי ההגדרות פעילות לפחות לקבוצות שמטפלות במידע רגיש.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-clientdevice",
+   "pillar": "p2",
+   "priority": "medium",
+   "title": "Connecting devices controlled (managed device, Windows App, Windows 365 Link)",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "שאל את הלקוח מאילו מכשירים מתחברים, ובדוק ב-Entra → Sign-in logs (אפליקציה Windows 365 / Azure Virtual Desktop) מאילו מערכות הפעלה ומכשירים נעשים החיבורים.",
+   "pass": "קיימת מדיניות מתועדת למכשירי קצה, ומכשירים לא מנוהלים מוגבלים (Redirection, צילום מסך, CA).",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-restore",
+   "pillar": "p2",
+   "priority": "medium",
+   "title": "Cloud PC restore points configured",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Windows 365 → User settings: תדירות נקודות שחזור, הרשאת שחזור עצמי, ושיוך.",
+   "pass": "מדיניות User settings משויכת לכל משתמשי ה-Cloud PC עם תדירות מוגדרת, והחלטה מתועדת על שחזור עצמי.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-network",
+   "pillar": "p2",
+   "priority": "medium",
+   "title": "Cloud PC network connection healthy and egress controlled",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Devices → Windows 365 → Azure network connection: סטטוס הבדיקות. אם אין חיבור, ה-Cloud PC על Microsoft hosted network.",
+   "pass": "חיבורי רשת במצב תקין, ותעבורה יוצאת מבוקרת (Firewall, Network protection או Global Secure Access) או מתועדת.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-rbac",
+   "pillar": "p2",
+   "priority": "medium",
+   "title": "Windows 365 administration limited to scoped roles",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "entra.microsoft.com + intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Entra → Roles and administrators → Windows 365 Administrator: מספר מחזיקים וזכאות PIM. Intune → Roles: מי מחזיק תפקידי Cloud PC.",
+   "pass": "מעט מחזיקים קבועים, השאר דרך PIM, ותפקידי Intune מוגבלים בהיקף.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-lifecycle",
+   "pillar": "p2",
+   "priority": "low",
+   "title": "Cloud PC lifecycle reviewed (unused Cloud PCs, grace period)",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Reports → Windows 365: דוח ניצול. שאל את הלקוח אם יש תהליך לעוזבים ולרישיונות לא מנוצלים.",
+   "pass": "סקירה חודשית קיימת, ו-Cloud PC של עוזבים מוסרים בתהליך.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p2-cpc-health",
+   "pillar": "p2",
+   "priority": "low",
+   "title": "Windows 365 alerts and connection quality monitored",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "intune.microsoft.com",
+   "startUrl": "https://intune.microsoft.com",
+   "minimumRole": "Global Reader (Intune read) or Intune Cloud PC Reader",
+   "check": "Intune → Tenant administration → Alerts → Alert rules: כללי Windows 365 פעילים ונמענים.",
+   "pass": "כללי התראה של Windows 365 פעילים עם נמענים.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p8-cpc-access",
+   "pillar": "p8",
+   "priority": "critical",
+   "title": "CA: access to Cloud PCs requires strong authentication",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "entra.microsoft.com",
+   "startUrl": "https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies",
+   "minimumRole": "Global Reader (Entra)",
+   "check": "Entra → Conditional Access → Policies: מדיניות שמכוונת ל-Windows 365 / Azure Virtual Desktop / Windows Cloud Login, מצבה, Grant ו-Exclusions.",
+   "pass": "מדיניות On שמכסה את כל משתמשי ה-Cloud PC עם MFA (Authentication strength), והחרגות רק לחשבונות חירום.",
+   "evidence": "",
+   "powershellAlternative": false
+  },
+  {
+   "id": "p8-cpc-onlycpc",
+   "pillar": "p8",
+   "priority": "high",
+   "title": "CA: Microsoft 365 data reachable only from Cloud PCs or managed devices",
+   "mode": "portal",
+   "scope": "cloudpc",
+   "portal": "entra.microsoft.com",
+   "startUrl": "https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies",
+   "minimumRole": "Global Reader (Entra)",
+   "check": "Entra → Conditional Access → Policies: מדיניות Require compliant device על Office 365 / All resources, עם החרגה לאפליקציות החיבור ל-Cloud PC.",
+   "pass": "מדיניות On: מכשיר לא מנוהל לא ניגש ישירות ל-Microsoft 365, וה-Cloud PC כן.",
+   "evidence": "",
+   "powershellAlternative": false
   }
- ]
+ ],
+ "cloudpcNote": "Controls with scope \"cloudpc\" apply only when the client is marked Windows 365 Cloud PC (cloudPc: true in the tracker export). Fields cloudpc (guidance) and cloudpcNA (reason, when every endpoint is a Cloud PC) are additions; the base check and pass stay valid."
 }

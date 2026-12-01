@@ -656,6 +656,7 @@ body{font-family:'Segoe UI','Arial Hebrew',system-ui,sans-serif;background:var(-
           <option value="hybrid">🔄 Hybrid</option>
           <option value="comgmt">🔗 Co-Management</option>
         </select>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.85rem;cursor:pointer"><input type="checkbox" id="nc-cloudpc"> 🖥️ עובדים על Windows 365 Cloud PC (מוסיף בקרות Cloud PC)</label>
       </div>
       <div class="form-group">
         <label>👥 מספר רישיונות E5</label>
@@ -1721,6 +1722,7 @@ function createClient(data) {
     startDate: data.startDate || '',
     targetDate: data.targetDate || '',
     mode: data.mode || 'cloud',
+    cloudPc: !!data.cloudPc,
     licenses: data.licenses || '',
     notes: data.notes || '',
     items: {},
@@ -1957,7 +1959,7 @@ function renderDashboard() {
   grid.innerHTML = APP.clients.map(c => {
     const ov = getOverallProgress(c);
     const modeClass = c.mode === 'cloud' ? 'mode-cloud' : c.mode === 'hybrid' ? 'mode-hybrid' : 'mode-comgmt';
-    const modeLabel = c.mode === 'cloud' ? '☁️ Fully Cloud' : c.mode === 'hybrid' ? '🔄 Hybrid' : '🔗 Co-Mgmt';
+    const modeLabel = (c.mode === 'cloud' ? '☁️ Fully Cloud' : c.mode === 'hybrid' ? '🔄 Hybrid' : '🔗 Co-Mgmt') + (usesCloudPc(c) ? ' · 🖥️ Cloud PC' : '');
     const blockers = getBlockers(c).length;
     const lastActivity = c.activityLog[0];
     const lastStr = lastActivity ? timeAgo(lastActivity.timestamp) : 'אין פעילות';
@@ -1995,7 +1997,7 @@ function renderClientView() {
   if (!c) return;
   const ov = getOverallProgress(c);
   const blockers = getBlockers(c).length;
-  const modeLabel = c.mode === 'cloud' ? '☁️ Fully Cloud' : c.mode === 'hybrid' ? '🔄 Hybrid' : '🔗 Co-Management';
+  const modeLabel = (c.mode === 'cloud' ? '☁️ Fully Cloud' : c.mode === 'hybrid' ? '🔄 Hybrid' : '🔗 Co-Management') + (usesCloudPc(c) ? ' · 🖥️ Cloud PC' : '');
 
   // Header
   document.getElementById('client-header').innerHTML = `
@@ -2092,16 +2094,18 @@ function copyVerifyCmd(itemId, btn) {
 
 function verifyBoxHtml(itemId) {
   const v = VERIFY[itemId];
-  if (!v) return '';
+  if (!v) return cloudPcNoteHtml(itemId) ? `<div class="verify-box">${cloudPcNoteHtml(itemId)}</div>` : '';
   return `<div class="verify-box">
     <div class="vb-row"><span class="vb-lbl">🔍 איך לבדוק:</span> ${v.check}</div>
     ${v.cmd ? `<div class="vb-cmd-wrap"><pre class="vb-cmd" dir="ltr">${escHtml(v.cmd)}</pre><button class="vb-copy" type="button" onclick="event.stopPropagation();copyVerifyCmd('${itemId}',this)">📋 העתק</button></div>` : ''}
     <div class="vb-row vb-pass"><span class="vb-lbl">✅ Pass כש:</span> ${v.pass}</div>
+    ${cloudPcNoteHtml(itemId)}
     ${v.evidence ? `<div class="vb-row vb-ev"><span class="vb-lbl">📎 ראיה לתיעוד:</span> ${v.evidence}</div>` : ''}
   </div>`;
 }
 
 function buildItemRow(item, c) {
+  if (isHiddenFor(c, item)) return '';
   const data = c.items[item.id] || {};
   const isDone = data.status === 'done';
   const isPartial = data.status === 'partial';
@@ -2120,7 +2124,7 @@ function buildItemRow(item, c) {
       <div class="item-check ${isDone ? 'checked' : isPartial ? 'partial' : isFail ? 'fail' : ''}">${isDone ? '✓' : isPartial ? '◐' : isFail ? '✕' : isNA ? '—' : ''}</div>
       <div class="priority-dot ${pClass}"></div>
       <div class="item-body">
-        <div class="item-title ${isDone ? 'done' : ''}">${item.title}</div>
+        <div class="item-title ${isDone ? 'done' : ''}">${item.title}${item.scope === 'cloudpc' ? ' <span style="font-size:.68rem;background:#dbeafe;color:#1e3a8a;border-radius:4px;padding:0 5px">Cloud PC</span>' : ''}</div>
         <div class="item-meta">
           ${isDone && data.date ? `<span class="item-date">📅 ${data.date}</span>` : ''}
           ${data.assignee ? `<span class="item-assignee">👤 ${data.assignee}</span>` : ''}
@@ -2257,7 +2261,7 @@ function clearLog() {
 function renderReport(c) {
   const ov = getOverallProgress(c);
   const blockerItems = getBlockers(c);
-  const modeLabel = c.mode === 'cloud' ? '☁️ Fully Cloud' : c.mode === 'hybrid' ? '🔄 Hybrid' : '🔗 Co-Management';
+  const modeLabel = (c.mode === 'cloud' ? '☁️ Fully Cloud' : c.mode === 'hybrid' ? '🔄 Hybrid' : '🔗 Co-Management') + (usesCloudPc(c) ? ' · 🖥️ Cloud PC' : '');
   const today = new Date().toLocaleDateString('he-IL');
 
   // ── E5 Executive Scorecard (V2) ──
@@ -2508,6 +2512,26 @@ Object.assign(TITLE_EN, {
 // CIS Microsoft 365 Foundations Benchmark references (IDs follow the v5.0.0 numbering used by the Maester test suite; recommendation text is not reproduced).
 const CIS_MAP = {'p1-adminaccts':['1.1.1'], 'p1-gacount':['1.1.3'], 'p6-m365groups':['1.2.1','5.1.3.4'], 'p4-sharedmbx':['1.2.2'], 'p6-lockbox':['1.3.6'], 'p4-safelinks':['2.1.1'], 'p4-safeatt':['2.1.4','2.1.5'], 'p4-antiphish':['2.1.7'], 'p4-dmarc':['2.1.8','2.1.9','2.1.10'], 'p4-preset':['2.4.1','2.4.2'], 'p4-zap':['2.4.4'], 'p6-auditon':['3.1.1'], 'p6-dlp':['3.2.1'], 'p6-labels':['3.3.1'], 'p2-laps':['5.1.4.5'], 'p1-consent':['5.1.5.1','5.1.5.2'], 'p1-hybrid':['5.1.8.1'], 'p8-mfa-admin':['5.2.2.1','5.2.2.5'], 'p8-mfa-all':['5.2.2.2'], 'p8-legacy':['5.2.2.3'], 'p8-signin-risk':['5.2.2.7','5.2.2.8'], 'p8-user-risk':['5.2.2.6'], 'p8-device':['5.2.2.9'], 'p8-session':['5.2.2.13'], 'p8-locations':['5.2.2.14','5.2.2.15'], 'p8-tokenprotect':['5.2.2.16'], 'p1-authenticator':['5.2.3.1'], 'p1-pwprotect':['5.2.3.2','5.2.3.3','5.2.3.8','5.2.3.9'], 'p1-mfa':['5.2.3.4'], 'p1-authmethods':['5.2.3.5'], 'p1-pim':['5.3.1'], 'p1-reviews':['5.3.2','5.3.3'], 'p4-extfwd':['6.2.1'], 'p4-transport':['6.2.2'], 'p4-smtpauth':['6.5.4'], 'p4-directsend':['6.5.5'], 'p6-spo-sharing':['7.2.3'], 'p1-adminlic':['1.1.4'], 'p1-pwnoexpire':['1.3.1'], 'p1-idlesession':['1.3.2'], 'p1-appregblock':['5.1.2.2'], 'p1-tenantcreate':['5.1.2.3'], 'p1-secgroups':['5.1.3.1'], 'p1-devjoin':['5.1.4.1','5.1.4.2'], 'p1-joinadmin':['5.1.4.3','5.1.4.4'], 'p1-bitlockerkeys':['5.1.4.6'], 'p1-guestaccess':['5.1.6.2'], 'p1-guestinvite':['5.1.6.3'], 'p1-allowdomains':['5.1.6.1'], 'p1-appsecret':['5.1.5.3','5.1.5.4','5.1.5.5'], 'p1-appcert':['5.1.5.6'], 'p1-sysmfa':['5.2.3.6'], 'p1-emailotp':['5.2.3.7'], 'p1-companion':['5.2.3.10'], 'p1-pimapproval':['5.3.4','5.3.5'], 'p2-nopolicy':['4.1'], 'p2-personalblock':['4.2'], 'p4-attachfilter':['2.1.2','2.1.11'], 'p4-malwarenotify':['2.1.3'], 'p4-spamnotify':['2.1.6'], 'p4-outboundlimits':['2.1.15'], 'p4-allowlists':['2.1.14'], 'p4-connfilter':['2.1.12','2.1.13'], 'p4-extsender':['6.2.3'], 'p4-addins':['6.3.1'], 'p4-personalaccts':['6.3.2'], 'p4-modernauth':['6.5.1'], 'p4-mailtips':['6.5.2'], 'p4-owastorage':['6.5.3'], 'p4-mbxaudit':['6.1.1','6.1.2','6.1.3'], 'p4-calsharing':['1.3.3'], 'p6-userapps':['1.3.4'], 'p6-forms-phish':['1.3.5'], 'p6-thirdparty':['1.3.7'], 'p6-bookings':['1.3.9'], 'p6-spo-modernauth':['7.2.1'], 'p6-spo-b2b':['7.2.2'], 'p6-od-sharing':['7.2.4'], 'p6-spo-reshare':['7.2.5'], 'p6-spo-domains':['7.2.6'], 'p6-spo-linkdefault':['7.2.7','7.2.11'], 'p6-spo-sgroup':['7.2.8'], 'p6-spo-guestexpire':['7.2.9'], 'p6-spo-otp':['7.2.10'], 'p6-spo-infected':['7.3.1'], 'p6-dlp-teams':['3.2.2'], 'p6-teams-storage':['8.1.1'], 'p6-teams-chanemail':['8.1.2'], 'p6-teams-extdomains':['8.2.1'], 'p6-teams-unmanaged':['8.2.2','8.2.3'], 'p6-teams-trial':['8.2.4'], 'p6-teams-apps':['8.4.1'], 'p6-teams-anon':['8.5.1','8.5.2'], 'p6-teams-lobby':['8.5.3','8.5.4'], 'p6-teams-chat':['8.5.5','8.5.8'], 'p6-teams-control':['8.5.7'], 'p6-teams-presenter':['8.5.6'], 'p6-teams-recording':['8.5.9'], 'p6-teams-report':['8.6.1'], 'p9-dlp-copilot':['3.2.3'], 'p6-fab-guests':['9.1.1','9.1.3'], 'p6-fab-invite':['9.1.2'], 'p6-fab-publishweb':['9.1.4'], 'p6-fab-visuals':['9.1.5'], 'p6-fab-labels':['9.1.6'], 'p6-fab-links':['9.1.7'], 'p6-fab-extshare':['9.1.8'], 'p6-fab-reskey':['9.1.9'], 'p6-fab-sp':['9.1.10','9.1.11','9.1.12'], 'p8-devicecode':['5.2.2.12'], 'p8-authtransfer':['5.2.2.17'], 'p8-adminsession':['5.2.2.4'], 'p8-regsecinfo':['5.2.2.10'], 'p8-intuneenroll':['5.2.2.11']};
 
+// ── Windows 365 Cloud PC (addition) ──────────────
+// Clients marked c.cloudPc get the Cloud PC controls below on top of the existing catalog, plus Cloud PC guidance on shared controls.
+// Nothing existing changes: other clients do not see these controls, and no status is set automatically.
+const CLOUDPC_ITEMS = [{"id":"p2-cpc-provisioning","pillar":"p2","scope":"cloudpc","title":"מדיניות Provisioning ל-Cloud PC נבדקה ומתועדת","priority":"high","phase":2,"guide":{"portal":"intune.microsoft.com","steps":["Devices → Windows 365 → Provisioning policies","לכל מדיניות: Join type (מומלץ Microsoft Entra join), Network (Microsoft hosted network או Azure network connection), Image, Region","בדוק שה-Image הוא Windows 11 Enterprise נתמך (Gallery או Custom image עדכני)","בדוק Assignments: כל מדיניות משויכת לקבוצה מוגדרת, אין מדיניות יתומה","תעד את ההחלטות (Join, Network, Region) במסמך התכנון"]}},{"id":"p2-cpc-sso","pillar":"p2","scope":"cloudpc","title":"Single sign-on מופעל ב-Provisioning policy","priority":"high","phase":2,"guide":{"portal":"intune.microsoft.com","steps":["Devices → Windows 365 → Provisioning policies → מדיניות → Properties","סמן Use Microsoft Entra single sign-on","המשמעות: הכניסה ל-Cloud PC עוברת דרך Entra, כך ש-Conditional Access, MFA ושיטות ללא סיסמה חלים גם עליה","אחרי שינוי: Cloud PC קיימים מקבלים את ההגדרה בהקצאה מחדש או לפי הנחיית Microsoft לשינוי SSO"]}},{"id":"p2-cpc-compliance","pillar":"p2","scope":"cloudpc","title":"מדיניות Compliance מותאמת ל-Cloud PC (ללא דרישת BitLocker)","priority":"high","phase":2,"guide":{"portal":"intune.microsoft.com","steps":["Tenant administration → Filters → + Create: פילטר לכל ה-Cloud PC, לדוגמה device.model -startsWith \"Cloud PC\"","Devices → Compliance: החרג את הפילטר ממדיניות שדורשות BitLocker (Require BitLocker מדווח Not compliant ב-Cloud PC)","צור מדיניות Compliance ל-Cloud PC בלי BitLocker: Defender Antivirus, Firewall, Minimum OS version, Microsoft Defender for Endpoint risk score","שייך עם הפילטר (Include)","בדוק: Devices → Monitor → Device compliance: כל ה-Cloud PC במצב Compliant"]}},{"id":"p2-cpc-redirection","pillar":"p2","scope":"cloudpc","title":"הגבלת Redirection: לוח, כוננים, USB ומדפסות","priority":"high","phase":2,"guide":{"portal":"intune.microsoft.com","steps":["Devices → Configuration → + Create → Settings catalog","Administrative Templates → Windows Components → Remote Desktop Services → Remote Desktop Session Host → Device and Resource Redirection","השבת Drive redirection ו-USB redirection למשתמשים רגילים","Clipboard: הגדר כיוון העברה (מה-Cloud PC החוצה, פנימה, או חסום) לפי סיווג המידע","מדפסות: לפי צורך עסקי","שייך לקבוצת ה-Cloud PC"]}},{"id":"p2-cpc-screencapture","pillar":"p2","scope":"cloudpc","title":"הגנה מצילום מסך ו-Watermark למשתמשים רגישים","priority":"medium","phase":4,"guide":{"portal":"intune.microsoft.com","steps":["Devices → Configuration → Settings catalog","Administrative Templates → Windows Components → Remote Desktop Services → Remote Desktop Session Host → Azure Virtual Desktop","Enable screen capture protection","Enable watermarking (QR עם מזהה החיבור, לאיתור דליפה)","שייך לקבוצות שמטפלות במידע רגיש","שים לב: אחרי הפעלת Watermarking רק לקוחות שתומכים בו יכולים להתחבר"]}},{"id":"p2-cpc-clientdevice","pillar":"p2","scope":"cloudpc","title":"שליטה במכשירי הקצה שמהם מתחברים ל-Cloud PC","priority":"medium","phase":3,"guide":{"portal":"intune.microsoft.com","steps":["הגדר אילו מכשירים מותרים: מחשב מנוהל עם Windows App, Windows 365 Link, דפדפן","מכשיר אישי לא מנוהל: Redirection חסום, הגנה מצילום מסך, ו-CA שמגביל את סוגי הלקוח","מכשיר מנוהל: אפשר לדרוש תקינות מכשיר הקצה (Require local client device security compliance ב-Windows App)","תעד את המדיניות ושתף עם הלקוח"]}},{"id":"p2-cpc-restore","pillar":"p2","scope":"cloudpc","title":"נקודות שחזור ל-Cloud PC (Point-in-time restore)","priority":"medium","phase":3,"guide":{"portal":"intune.microsoft.com","steps":["Devices → Windows 365 → User settings → + Create","Point-in-time restore service: הגדר תדירות נקודות שחזור","החלט אם משתמש יכול לשחזר בעצמו (Allow user to initiate restore)","שייך לכל משתמשי ה-Cloud PC"]}},{"id":"p2-cpc-network","pillar":"p2","scope":"cloudpc","title":"רשת ה-Cloud PC: בריאות ובקרת תעבורה יוצאת","priority":"medium","phase":3,"guide":{"portal":"intune.microsoft.com","steps":["Devices → Windows 365 → Azure network connection: כל חיבור במצב Checks successful","Azure network connection: NSG או Azure Firewall שולטים בתעבורה היוצאת","Microsoft hosted network: אין שליטה ברשת, לכן Network protection ב-Defender או Global Secure Access לסינון","תעד את מודל הרשת"]}},{"id":"p2-cpc-rbac","pillar":"p2","scope":"cloudpc","title":"הרשאות ניהול Windows 365 מוגבלות","priority":"medium","phase":2,"guide":{"portal":"entra.microsoft.com + intune.microsoft.com","steps":["Entra → Roles: Windows 365 Administrator, מעט מחזיקים ודרך PIM","Intune → Tenant administration → Roles: תפקידי Cloud PC מוגבלים בהיקף","פעולות רגישות (Restore, Reprovision, Resize) רק לצוות מוגדר"]}},{"id":"p2-cpc-lifecycle","pillar":"p2","scope":"cloudpc","title":"מחזור חיים: Cloud PC לא בשימוש ותקופת חסד","priority":"low","phase":4,"guide":{"portal":"intune.microsoft.com","steps":["Reports → Windows 365: דוח ניצול Cloud PC","Cloud PC לא בשימוש: החזרת רישיון או התאמת גודל","עוזב: הסרת הרישיון מכניסה את ה-Cloud PC לתקופת חסד ואז הוא נמחק","סקירה חודשית"]}},{"id":"p2-cpc-health","pillar":"p2","scope":"cloudpc","title":"התראות Windows 365 ואיכות חיבור במעקב","priority":"low","phase":3,"guide":{"portal":"intune.microsoft.com","steps":["Tenant administration → Alerts → Alert rules: כללי Windows 365 (כשל Provisioning, בריאות Azure network connection)","הגדר נמענים לכל כלל","Reports → Windows 365: איכות חיבור, לזיהוי בעיות חוויה"]}},{"id":"p8-cpc-access","pillar":"p8","scope":"cloudpc","title":"CA: גישה ל-Cloud PC דורשת MFA חזק","priority":"critical","phase":1,"guide":{"portal":"entra.microsoft.com","steps":["Protection → Conditional Access → + New policy","Users: כל משתמשי ה-Cloud PC, החרגה רק לחשבונות חירום","Target resources: Windows 365, Azure Virtual Desktop, ו-Windows Cloud Login כש-SSO מופעל","Grant: Require authentication strength (Phishing-resistant למנהלים)","Session: Sign-in frequency לפי מדיניות הארגון","Report-only, בדיקה, ואז On"]}},{"id":"p8-cpc-onlycpc","pillar":"p8","scope":"cloudpc","title":"CA: גישה לנתוני Microsoft 365 רק מ-Cloud PC או ממכשיר מנוהל","priority":"high","phase":2,"guide":{"portal":"entra.microsoft.com","steps":["Conditional Access → + New policy","Target resources: Office 365 (או All resources) והחרג Windows 365, Azure Virtual Desktop, Microsoft Remote Desktop, Windows Cloud Login (אחרת מכשיר לא מנוהל לא יוכל להתחבר ל-Cloud PC)","Grant: Require device to be marked as compliant","Cloud PC הוא מכשיר Intune Compliant ולכן עובר; מכשיר אישי נחסם מגישה ישירה ונשאר עם Cloud PC בלבד","Report-only, בדיקה ממכשיר אישי ומ-Cloud PC, ואז On"]}}];
+ITEMS.push(...CLOUDPC_ITEMS);
+Object.assign(VERIFY, {"p2-cpc-provisioning":{"check":"Intune → Devices → Windows 365 → Provisioning policies: לכל מדיניות קרא Join type, Network, Image, Region ו-Assignments.","pass":"כל מדיניות משויכת לקבוצה, Join type הוא Microsoft Entra join (או Hybrid עם סיבה מתועדת), Image של Windows 11 Enterprise נתמך."},"p2-cpc-sso":{"check":"Intune → Devices → Windows 365 → Provisioning policies → Properties של כל מדיניות: האם Microsoft Entra single sign-on מסומן.","pass":"SSO מופעל בכל מדיניות Provisioning."},"p2-cpc-compliance":{"check":"Intune → Devices → Compliance: אילו מדיניות חלות על Cloud PC; האם יש Cloud PC במצב Not compliant בגלל Require BitLocker; האם יש פילטר ל-Cloud PC.","pass":"כל ה-Cloud PC במצב Compliant, ואין מדיניות עם Require BitLocker שחלה עליהם."},"p2-cpc-redirection":{"check":"Intune → Devices → Configuration: חפש מדיניות Settings catalog עם הגדרות Device and Resource Redirection או Clipboard, שמשויכת ל-Cloud PC.","pass":"Drive ו-USB redirection חסומים למשתמשים רגילים, Clipboard מוגבל או מוחלט לפי סיווג מידע, והמדיניות חלה על כל ה-Cloud PC."},"p2-cpc-screencapture":{"check":"Intune → Devices → Configuration: מדיניות עם Enable screen capture protection או Enable watermarking, ולמי היא משויכת.","pass":"שתי ההגדרות פעילות לפחות לקבוצות שמטפלות במידע רגיש."},"p2-cpc-clientdevice":{"check":"שאל את הלקוח מאילו מכשירים מתחברים, ובדוק ב-Entra → Sign-in logs (אפליקציה Windows 365 / Azure Virtual Desktop) מאילו מערכות הפעלה ומכשירים נעשים החיבורים.","pass":"קיימת מדיניות מתועדת למכשירי קצה, ומכשירים לא מנוהלים מוגבלים (Redirection, צילום מסך, CA)."},"p2-cpc-restore":{"check":"Intune → Devices → Windows 365 → User settings: תדירות נקודות שחזור, הרשאת שחזור עצמי, ושיוך.","pass":"מדיניות User settings משויכת לכל משתמשי ה-Cloud PC עם תדירות מוגדרת, והחלטה מתועדת על שחזור עצמי."},"p2-cpc-network":{"check":"Intune → Devices → Windows 365 → Azure network connection: סטטוס הבדיקות. אם אין חיבור, ה-Cloud PC על Microsoft hosted network.","pass":"חיבורי רשת במצב תקין, ותעבורה יוצאת מבוקרת (Firewall, Network protection או Global Secure Access) או מתועדת."},"p2-cpc-rbac":{"check":"Entra → Roles and administrators → Windows 365 Administrator: מספר מחזיקים וזכאות PIM. Intune → Roles: מי מחזיק תפקידי Cloud PC.","pass":"מעט מחזיקים קבועים, השאר דרך PIM, ותפקידי Intune מוגבלים בהיקף."},"p2-cpc-lifecycle":{"check":"Intune → Reports → Windows 365: דוח ניצול. שאל את הלקוח אם יש תהליך לעוזבים ולרישיונות לא מנוצלים.","pass":"סקירה חודשית קיימת, ו-Cloud PC של עוזבים מוסרים בתהליך."},"p2-cpc-health":{"check":"Intune → Tenant administration → Alerts → Alert rules: כללי Windows 365 פעילים ונמענים.","pass":"כללי התראה של Windows 365 פעילים עם נמענים."},"p8-cpc-access":{"check":"Entra → Conditional Access → Policies: מדיניות שמכוונת ל-Windows 365 / Azure Virtual Desktop / Windows Cloud Login, מצבה, Grant ו-Exclusions.","pass":"מדיניות On שמכסה את כל משתמשי ה-Cloud PC עם MFA (Authentication strength), והחרגות רק לחשבונות חירום."},"p8-cpc-onlycpc":{"check":"Entra → Conditional Access → Policies: מדיניות Require compliant device על Office 365 / All resources, עם החרגה לאפליקציות החיבור ל-Cloud PC.","pass":"מדיניות On: מכשיר לא מנוהל לא ניגש ישירות ל-Microsoft 365, וה-Cloud PC כן."}});
+Object.assign(TITLE_EN, {"p2-cpc-provisioning":"Cloud PC provisioning policies reviewed (join type, network, image, region)","p2-cpc-sso":"Microsoft Entra single sign-on enabled for Cloud PCs","p2-cpc-compliance":"Compliance policy fit for Cloud PCs (no BitLocker requirement)","p2-cpc-redirection":"Device redirection restricted (clipboard, drives, USB, printers)","p2-cpc-screencapture":"Screen capture protection and watermarking for sensitive users","p2-cpc-clientdevice":"Connecting devices controlled (managed device, Windows App, Windows 365 Link)","p2-cpc-restore":"Cloud PC restore points configured","p2-cpc-network":"Cloud PC network connection healthy and egress controlled","p2-cpc-rbac":"Windows 365 administration limited to scoped roles","p2-cpc-lifecycle":"Cloud PC lifecycle reviewed (unused Cloud PCs, grace period)","p2-cpc-health":"Windows 365 alerts and connection quality monitored","p8-cpc-access":"CA: access to Cloud PCs requires strong authentication","p8-cpc-onlycpc":"CA: Microsoft 365 data reachable only from Cloud PCs or managed devices"});
+// Reason printed in the report when the consultant marks one of these physical-device controls Not applicable for a Cloud PC client.
+const CLOUDPC_NA = {"p2-autopilot":"Cloud PCs are provisioned by Windows 365 provisioning policies; Windows Autopilot does not apply.","p2-encrypt":"Cloud PC disks are encrypted at rest by Azure Storage server-side encryption; BitLocker is not supported on Cloud PCs.","p1-bitlockerkeys":"Cloud PCs have no BitLocker recovery keys.","p3-devicecontrol":"Removable storage on Cloud PCs is governed by USB and drive redirection (see the device redirection control)."};
+const CLOUDPC_NOTES = {"p2-enroll":"Cloud PC נרשם ל-Intune אוטומטית ב-Provisioning. בדוק ש-Windows 365 → All Cloud PCs תואם לרשימת המכשירים ב-Intune ושכל Cloud PC ביצע Check-in לאחרונה. מכשירי הקצה שמהם מתחברים הם החלטה נפרדת (בקרת מכשירי קצה).","p2-compliance":"ל-Cloud PC נדרשת מדיניות Compliance נפרדת בלי Require BitLocker (בקרת Compliance ל-Cloud PC).","p2-block":"שתי שכבות: ה-Cloud PC הוא מכשיר Intune שעומד ב-Compliance, ומכשירי הקצה נשלטים דרך מדיניות הגישה ל-Cloud PC. ודא שדרישת Compliant device לא חוסמת חיבור ל-Cloud PC ממכשיר קצה שמותר לו.","p1-device":"שתי שכבות: ה-Cloud PC הוא מכשיר Intune שעומד ב-Compliance, ומכשירי הקצה נשלטים דרך מדיניות הגישה ל-Cloud PC.","p8-device":"החרג מהמדיניות את Windows 365, Azure Virtual Desktop, Microsoft Remote Desktop ו-Windows Cloud Login אם מותר להתחבר ל-Cloud PC ממכשיר לא מנוהל.","p2-noadmin":"Cloud PC: Devices → Windows 365 → User settings: Local admin כבוי בכל המדיניות. Pass: אין User settings עם Local admin פעיל.","p1-passwordless":"ב-Cloud PC ההזדהות החזקה מתבצעת בחיבור דרך Entra. הפעל SSO ב-Provisioning policy כדי ש-Authenticator, FIDO2 או Windows Hello במכשיר הקצה ישמשו גם לכניסה ל-Cloud PC.","p2-osversions":"Cloud PC: בדוק את ה-Image בכל Provisioning policy (Gallery של Windows 11 Enterprise או Custom image) ואת גיל ה-Custom images.","p2-updates":"טבעות עדכון ו-Autopatch חלים גם על Cloud PC. אפשר לבחור Windows Autopatch ישירות ב-Provisioning policy.","p2-analytics":"ב-Windows 365 יש גם דוחות ביצועים ואיכות חיבור ל-Cloud PC (Reports → Windows 365). השתמש בהם יחד עם Endpoint analytics לזיהוי Cloud PC בגודל לא מתאים.","p2-devicecleanup":"Cloud PC נמחק דרך הסרת רישיון ותקופת החסד, לא דרך Clean-up rules. הכללים רלוונטיים לרשומות מכשיר ישנות בלבד.","p3-mde":"Cloud PC: Onboarding דרך EDR policy ב-Intune, כמו מחשב רגיל. ודא שכל Cloud PC מופיע ב-Device inventory של Defender.","p5-block-dl":"עם Cloud PC עדיף לחסום גישה ישירה ל-Microsoft 365 ממכשירים לא מנוהלים (בקרת CA \"רק מ-Cloud PC\"), כך שהמידע נשאר בתוך ה-Cloud PC."};
+const usesCloudPc = c => !!(c && c.cloudPc);
+const isHiddenFor = (c, item) => item.scope === 'cloudpc' && !usesCloudPc(c);
+function cloudPcNoteHtml(itemId) {
+  const c = getClient(currentClientId);
+  if (!usesCloudPc(c)) return '';
+  const n = CLOUDPC_NOTES[itemId], r = CLOUDPC_NA[itemId];
+  if (!n && !r) return '';
+  return `<div class="vb-row" style="background:#eef6ff;border-radius:6px;padding:6px 8px;margin-top:6px"><span class="vb-lbl">🖥️ Cloud PC:</span> ${n || ''}${r ? `${n ? '<br>' : ''}אם כל המחשבים הם Cloud PC אפשר לסמן "לא רלוונטי". הנימוק שיופיע בדוח: <span dir="ltr">${r}</span>` : ''}</div>`;
+}
+
 const PILLAR_EN = {
   p1: 'Identity (Entra ID)', p2: 'Devices (Intune)', p3: 'Endpoint (Defender for Endpoint)',
   p4: 'Email (Exchange, Defender for Office 365)', p5: 'Cloud Apps (Defender for Cloud Apps)',
@@ -2566,7 +2590,7 @@ const rpSevPill = sev => { const s = SEVERITY_EN[sev] || SEVERITY_EN.medium; ret
 const rpStatus = st => `<span class="rp-st" style="--c:${STATUS_COLOR[st]}">${STATUS_EN[st]}</span>`;
 
 function buildReportModel(c, noCmp) {
-  const rows = ITEMS.map((item, idx) => {
+  const rows = ITEMS.filter(item => !isHiddenFor(c, item)).map((item, idx) => {
     const d = c.items[item.id] || {};
     return {item, idx, d, status: d.status || 'pending', sev: d.priority || item.priority};
   });
@@ -3032,7 +3056,7 @@ function renderReportHtml(m) {
         <h1 class="rp-h1">${escHtml(c.name)}</h1><div class="rp-sub">${REPORT_BRAND.tagline}${m.cmp ? ' | Re-assessment' : ''}</div>
       </div>
       <dl class="rp-meta"><div><dt>Report date</dt><dd>${today}</dd></div>${c.consultant ? `<div><dt>Prepared by</dt><dd>${escHtml(c.consultant)}</dd></div>` : ''}
-        <div><dt>Environment</dt><dd>${MODE_EN[c.mode] || '-'}</dd></div>${c.licenses ? `<div><dt>E5 licenses</dt><dd>${escHtml(c.licenses)}</dd></div>` : ''}
+        <div><dt>Environment</dt><dd>${MODE_EN[c.mode] || '-'}</dd></div>${usesCloudPc(c) ? '<div><dt>Endpoints</dt><dd>Windows 365 Cloud PC</dd></div>' : ''}${c.licenses ? `<div><dt>E5 licenses</dt><dd>${escHtml(c.licenses)}</dd></div>` : ''}
         <div><dt>Coverage</dt><dd>${assessedN} of ${applicable} controls</dd></div>${m.cmp ? `<div><dt>Compared with</dt><dd>${escHtml(m.cmp.label)}, ${m.cmp.date}</dd></div>` : ''}</dl>
     </div>
 
@@ -3057,11 +3081,11 @@ function renderReportHtml(m) {
 
     <div class="rp-sec"><h2 class="rp-h">Control matrix <small>${matrix.length} assessed controls</small></h2>${matrixHtml}</div>
 
-    ${na.length ? `<div class="rp-sec"><h2 class="rp-h">Not applicable</h2><p class="rp-note">Controls outside the scope of this environment.</p><ul class="rp-list">${na.map(r => `<li>${escHtml(titleEn(r.item))}</li>`).join('')}</ul></div>` : ''}
+    ${na.length ? `<div class="rp-sec"><h2 class="rp-h">Not applicable</h2><p class="rp-note">Controls outside the scope of this environment.</p><ul class="rp-list">${na.map(r => `<li>${escHtml(titleEn(r.item))}${usesCloudPc(c) && CLOUDPC_NA[r.item.id] ? `<div class="rp-note">${CLOUDPC_NA[r.item.id]}</div>` : ''}</li>`).join('')}</ul></div>` : ''}
     ${limits.length ? `<div class="rp-sec"><h2 class="rp-h">Assessment limitations</h2><ul class="rp-list" style="columns:1">${limits.map(r => `<li><b>${escHtml(titleEn(r.item))}</b>: ${escHtml(r.d.blocker.trim())}</li>`).join('')}</ul></div>` : ''}
 
     <div class="rp-sec"><h2 class="rp-h">Scope and method</h2>
-      <p>The assessment reviews the Microsoft 365 E5 security stack across identity, devices, endpoint, email, cloud apps, data protection, security operations, conditional access and AI governance. Each control is rated Met, Partially met, Not implemented or Not applicable. Evidence was collected read-only from the customer tenant.</p>
+      <p>The assessment reviews the Microsoft 365 E5 security stack across identity, devices, endpoint, email, cloud apps, data protection, security operations, conditional access and AI governance. Each control is rated Met, Partially met, Not implemented or Not applicable. Evidence was collected read-only from the customer tenant.</p>${usesCloudPc(c) ? '<p>The customer works on Windows 365 Cloud PCs. Cloud PC controls (provisioning, compliance, device redirection, access and lifecycle) were assessed in addition to the device and conditional access controls.</p>' : ''}
       <p>Scores are priority-weighted (Critical 5, High 3, Medium 2, Low 1). Partially met controls earn half credit. The Security score weights identity 25%, endpoint 20%, email 15%, data 15%, cloud apps 10% and detection 15%; the Governance score covers ${govAssessedN} assessed process and oversight controls.</p>
       <table class="rp-tbl" style="max-width:420px"><thead><tr><th>Maturity</th><th>Score range</th></tr></thead><tbody>${MATURITY_LEVELS.map((mt, i) => `<tr><td><span class="rp-pill" style="background:${mt.color};color:#fff">${mt.label}</span></td><td>${i === 0 ? 0 : MATURITY_LEVELS[i - 1].max + 1} to ${mt.max}</td></tr>`).join('')}</tbody></table></div>
 
@@ -3180,7 +3204,7 @@ async function exportReportXlsx(c) {
   const t = s.addRow([`${REPORT_BRAND.name} | ${REPORT_BRAND.title}`]); s.mergeCells('A1:F1'); t.height = 30;
   t.getCell(1).font = {bold: true, size: 16, color: {argb: 'FFFFFFFF'}}; t.getCell(1).fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: NAVY}}; t.getCell(1).alignment = {vertical: 'middle'};
   const kv = (k, v) => { const r = s.addRow([k, v]); r.getCell(1).font = {bold: true, color: {argb: 'FF64748B'}}; };
-  kv('Customer', c.name); kv('Report date', m.today); kv('Prepared by', c.consultant || ''); kv('Environment', MODE_EN[c.mode] || ''); kv('E5 licenses', c.licenses || '');
+  kv('Customer', c.name); kv('Report date', m.today); kv('Prepared by', c.consultant || ''); kv('Environment', MODE_EN[c.mode] || ''); if (usesCloudPc(c)) kv('Endpoints', 'Windows 365 Cloud PC'); kv('E5 licenses', c.licenses || '');
   kv('Controls assessed', `${m.assessedN} of ${m.applicable}`); kv('Met / Partial / Not implemented', `${m.met.length} / ${m.partial.length} / ${m.fail.length}`); kv('Not assessed', m.pending.length);
   if (m.cmp) { kv('Compared with', `${m.cmp.label}, ${m.cmp.date}`); Object.values(m.cmp.scores).forEach(x => { if (x.ok) kv(`${x.label} score (before to after)`, `${x.a} to ${x.b}`); }); kv('Baseline findings resolved', `${m.cmp.resolved.length} of ${m.cmp.baseOpen}`); }
   s.addRow([]);
@@ -3571,6 +3595,7 @@ function showNewClient() {
   document.getElementById('nc-start').value = new Date().toISOString().split('T')[0];
   document.getElementById('nc-target').value = '';
   document.getElementById('nc-mode').value = 'cloud';
+  document.getElementById('nc-cloudpc').checked = false;
   document.getElementById('nc-licenses').value = '';
   document.getElementById('modal-client').classList.add('open');
 }
@@ -3585,6 +3610,7 @@ function editClient(clientId) {
   document.getElementById('nc-start').value = c.startDate || '';
   document.getElementById('nc-target').value = c.targetDate || '';
   document.getElementById('nc-mode').value = c.mode || 'cloud';
+  document.getElementById('nc-cloudpc').checked = !!c.cloudPc;
   document.getElementById('nc-licenses').value = c.licenses || '';
   document.getElementById('nc-notes').value = c.notes || '';
   document.getElementById('modal-client').classList.add('open');
@@ -3602,6 +3628,7 @@ function saveClientForm() {
     startDate: document.getElementById('nc-start').value,
     targetDate: document.getElementById('nc-target').value,
     mode: document.getElementById('nc-mode').value,
+    cloudPc: document.getElementById('nc-cloudpc').checked,
     licenses: document.getElementById('nc-licenses').value,
     notes: document.getElementById('nc-notes').value,
   };

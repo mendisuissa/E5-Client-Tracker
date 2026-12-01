@@ -39,6 +39,13 @@ SharePoint, Teams and Exchange admin centers (Global Reader sees them read-only)
 - Fabric admin portal: app.fabric.microsoft.com/admin-portal/tenantSettings. A Global Reader may not see it; if the page is denied, mark the Fabric controls `pending` (access: Fabric Administrator read), not `fail`.
 - Entra tenant-wide settings: Users > User settings, Groups > General, Devices > Device settings, External Identities > External collaboration settings, Protection > Authentication methods > Settings and Policies, App management policies.
 
+Windows 365 Cloud PC (only for clients marked Cloud PC)
+- Intune > Devices > Windows 365: All Cloud PCs, Provisioning policies (join type, network, image, region, single sign-on), User settings (local admin, restore points), Azure network connection (health checks), Custom images.
+- Compliance for Cloud PCs: Devices > Compliance and Monitor > Device compliance. A Cloud PC reported Not compliant on "Require BitLocker" is a known Windows 365 behaviour: the fix is a separate Cloud PC policy, not BitLocker.
+- Redirection, screen capture protection and watermarking: Devices > Configuration, Settings catalog policies (Remote Desktop Services > Remote Desktop Session Host).
+- Conditional Access for Cloud PCs: policies that target Windows 365, Azure Virtual Desktop, Microsoft Remote Desktop or Windows Cloud Login.
+- Reports > Windows 365 (utilization, connection quality). Alerts: Tenant administration > Alerts > Alert rules.
+
 Secure Score
 - security.microsoft.com/securescore?viewid=actions lists every improvement action with Status, Points and Category. Read all pages with get_page_text. Do not click actions.
 

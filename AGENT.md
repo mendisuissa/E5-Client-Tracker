@@ -1,10 +1,10 @@
 # סוכן הסקר של E5 (e5-survey-agent)
 
-הסוכן עובר על 271 הבקרות של הטראקר בטננט של לקוח, דרך הדפדפן, בקריאה בלבד, וכותב את הממצאים (סטטוס, ממצא, המלצה) בקובץ אחד שמחילים בטראקר בלחיצה.
+הסוכן עובר על 271 הבקרות של הטראקר (ועוד 13 בקרות ללקוח שעובד על Windows 365 Cloud PC) בטננט של לקוח, דרך הדפדפן, בקריאה בלבד, וכותב את הממצאים (סטטוס, ממצא, המלצה) בקובץ אחד שמחילים בטראקר בלחיצה.
 
 - **קובץ הסוכן:** [.claude/agents/e5-survey-agent.md](.claude/agents/e5-survey-agent.md)
 - **הרשאות שהלקוח צריך לתת:** [.claude/agents/e5-survey/permissions.md](.claude/agents/e5-survey/permissions.md)
-- **קטלוג 271 הבקרות (קריטריוני Pass):** [.claude/agents/e5-survey/catalog.json](.claude/agents/e5-survey/catalog.json)
+- **קטלוג הבקרות (קריטריוני Pass):** [.claude/agents/e5-survey/catalog.json](.claude/agents/e5-survey/catalog.json)
 - **מדריך הפורטלים (כתובות וטריקים):** [.claude/agents/e5-survey/playbook.md](.claude/agents/e5-survey/playbook.md)
 - **הטראקר:** https://mendisuissa.github.io/E5-Client-Tracker/e5-client-tracker.html
 
@@ -52,6 +52,16 @@
 הטקסט והסטטוס המקוריים נשמרים. **"שחזר ניסוח"** מחזיר הכול.
 
 **שלב 7. דוח ללקוח.** בתצוגת הממצאים לחץ **"⬇️ הורד PDF"**. עבור על העמוד הראשון והאחרון לפני השליחה.
+
+## לקוח שעובד על Windows 365 Cloud PC
+
+בעריכת הלקוח סמן **"🖥️ עובדים על Windows 365 Cloud PC"**. זו תוספת בלבד. הבקרות הקיימות והסטטוסים שלהן לא משתנים.
+
+- נוספות 13 בקרות Cloud PC (מסומנות בתג Cloud PC): Provisioning, SSO, Compliance בלי BitLocker, Redirection, הגנה מצילום מסך ו-Watermark, מכשירי קצה, נקודות שחזור, רשת, הרשאות ניהול, מחזור חיים, התראות, ושתי מדיניות CA (גישה ל-Cloud PC, וגישה לנתונים רק מ-Cloud PC).
+- בבקרות קיימות רלוונטיות מופיעה הערת Cloud PC בחלון הבקרה.
+- Autopilot, BitLocker, מפתחות BitLocker ו-USB מתאימים רק למחשב פיזי. אם כל המחשבים הם Cloud PC, סמן אותן "לא רלוונטי", והדוח יציג את הנימוק.
+- בדוח מופיעה שורת Endpoints: Windows 365 Cloud PC ומשפט בפרק השיטה.
+- לפני הרצת הסוכן ציין לו שהלקוח עובד על Cloud PC (או שייצוא הטראקר כבר כולל את הסימון).
 
 ## סקר חוזר: השוואה אחרי פרויקט
 
