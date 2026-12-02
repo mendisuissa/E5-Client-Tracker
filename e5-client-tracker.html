@@ -2005,7 +2005,7 @@ function renderClientView() {
     <h1>${c.name}</h1>
     <div class="client-view-meta">
       <span>🏗️ ${modeLabel}</span>
-      ${usesCloudPc(c) ? `<span style="cursor:pointer;text-decoration:underline" onclick="markPhysicalNaUI()">➖ בקרות מחשב פיזי: סמן לא רלוונטי</span>` : ''}
+      ${usesCloudPc(c) ? `<span style="cursor:pointer;text-decoration:underline" onclick="markPhysicalNaUI()">➖ בקרות מחשב פיזי: סמן לא רלוונטי</span><span style="cursor:pointer;text-decoration:underline" onclick="openCloudPcChecklistUI()">📋 רשימת יישום Cloud PC</span>` : ''}
       ${c.consultant ? `<span>🧑‍💼 ${c.consultant}</span>` : ''}
       ${c.contact ? `<span>👤 ${c.contact}</span>` : ''}
       ${c.licenses ? `<span>👥 ${c.licenses} משתמשים</span>` : ''}
@@ -2539,6 +2539,51 @@ function markPhysicalNaUI() {
   if (!confirm('כל המחשבים של הלקוח הם Cloud PC?\n' + ids.length + ' בקרות מחשב פיזי (Autopilot, BitLocker, מפתחות BitLocker, USB) יסומנו "לא רלוונטי" עם הנימוק לדוח.' + (done.length ? '\n' + done.length + ' בקרות שכבר סומנו לא ישתנו.' : ''))) return;
   ids.forEach(id => { c.items[id].status = 'na'; });
   save(c.id); renderClientView();
+}
+// Work checklist for Cloud PC clients, built from the client's current statuses (internal, Hebrew).
+function buildCloudPcChecklistHtml(c) {
+  const PIL = {p1:'זהות (Entra ID)',p2:'מכשירים (Intune)',p3:'Defender for Endpoint',p4:'דואר (Defender for Office 365)',p5:'Defender for Cloud Apps',p6:'הגנת מידע (Purview)',p7:'Sentinel',p8:'Conditional Access',p9:'AI ו-Agents'};
+  const PR = {critical:'Critical',high:'High',medium:'Medium',low:'Low'}, ORD = ['critical','high','medium','low'];
+  const e = t => escHtml(t || '');
+  const its = ITEMS.filter(i => !isHiddenFor(c, i));
+  const st = i => (c.items[i.id] && c.items[i.id].status) || 'pending';
+  const byPrio = (a, b) => ORD.indexOf(a.priority) - ORD.indexOf(b.priority);
+  const ctl = i => '<td><span class="pr ' + i.priority + '">' + PR[i.priority] + '</span></td><td>' + e(i.title) + (i.scope === 'cloudpc' ? ' <span class="tag">Cloud PC</span>' : '') + '<div class="id">' + i.id + '</div></td>';
+  const note = i => CLOUDPC_NOTES[i.id] ? '<div class="cpc">Cloud PC: ' + e(CLOUDPC_NOTES[i.id]) + '</div>' : '';
+  const where = i => e((i.guide && i.guide.portal) || '') + (VERIFY[i.id] ? '<div class="sub">' + e(VERIFY[i.id].check) + '</div>' : '');
+  const pass = i => VERIFY[i.id] ? e(VERIFY[i.id].pass) : '';
+  const row = i => '<tr><td class="cb">☐</td>' + ctl(i) + '<td>' + where(i) + '</td><td>' + pass(i) + note(i) + '</td></tr>';
+  const openRow = i => { const d = c.items[i.id] || {}; return '<tr><td class="cb">☐</td>' + ctl(i) + '<td><b>' + (st(i) === 'fail' ? 'לא מיושם' : 'חלקי') + '</b>' + (d.notes ? '<div dir="auto" class="sub">' + e(d.notes) + '</div>' : '') + (d.blocker ? '<div class="sub">Blocker: ' + e(d.blocker) + '</div>' : '') + '</td><td>' + pass(i) + note(i) + '</td></tr>'; };
+  const head = (a, b) => '<thead><tr><th class="cb">בוצע</th><th>עדיפות</th><th>בקרה</th><th>' + a + '</th><th>' + b + '</th></tr></thead>';
+  const open = its.filter(i => st(i) === 'partial' || st(i) === 'fail').sort(byPrio);
+  const cpc = its.filter(i => i.scope === 'cloudpc' && st(i) === 'pending').sort(byPrio);
+  const rest = its.filter(i => i.scope !== 'cloudpc' && st(i) === 'pending');
+  const done = its.filter(i => st(i) === 'done'), na = its.filter(i => st(i) === 'na');
+  const physPending = Object.keys(CLOUDPC_NA).filter(id => (c.items[id] && c.items[id].status || 'pending') === 'pending').length;
+  let restHtml = '';
+  Object.keys(PIL).forEach(p => { const l = rest.filter(i => i.pillar === p).sort(byPrio); if (l.length) restHtml += '<h3>' + PIL[p] + ' <span class="n">' + l.length + '</span></h3><table>' + head('איפה בודקים', 'תנאי Pass') + '<tbody>' + l.map(row).join('') + '</tbody></table>'; });
+  const hi = rest.filter(i => i.priority === 'critical' || i.priority === 'high').length;
+  const today = new Date().toLocaleDateString('he-IL');
+  const css = ':root{--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--soft:#f8fafc}body{font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fff;margin:0;padding:24px 16px;font-size:13px;line-height:1.5}main{max-width:1100px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 6px;border-bottom:2px solid var(--ink);padding-bottom:4px}h3{font-size:14px;margin:18px 0 6px}.meta{color:var(--mut);margin-bottom:12px}.sum{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.sum div{border:1px solid var(--line);padding:8px 12px;min-width:110px}.sum b{display:block;font-size:20px}p.lead{margin:4px 0 8px;color:#374151}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:right}th{background:var(--soft);font-weight:600}td.cb,th.cb{width:38px;text-align:center;font-size:16px}.id{color:var(--mut);font-size:11px;direction:ltr;text-align:right}.sub{color:var(--mut);font-size:12px;margin-top:2px}.cpc{margin-top:4px;padding:4px 6px;background:#eff6ff;font-size:12px}.tag{font-size:11px;background:#dbeafe;color:#1e3a8a;padding:0 5px}.n{color:var(--mut);font-weight:400}.pr{font-size:11px;padding:1px 6px;border:1px solid;white-space:nowrap}.critical{color:#991b1b;border-color:#991b1b}.high{color:#9a3412;border-color:#9a3412}.medium{color:#374151;border-color:#9ca3af}.low{color:var(--mut);border-color:var(--line)}ul.plain{margin:4px 0;padding-right:18px}.warn{border:1px solid #f59e0b;background:#fffbeb;padding:8px 12px;margin:8px 0}@media print{body{padding:0}h2,h3{break-after:avoid}tr{break-inside:avoid}}@media (max-width:700px){table,thead,tbody,tr,td,th{display:block}thead{display:none}td{border:none;border-bottom:1px solid var(--line)}tr{border:1px solid var(--line);margin-bottom:8px}}';
+  return '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + e(c.name) + ': רשימת יישום Cloud PC</title><style>' + css + '</style></head><body><main>'
+    + '<h1>' + e(c.name) + ': רשימת יישום ובדיקה, Windows 365 Cloud PC</h1>'
+    + '<div class="meta">מסמך עבודה פנימי · ' + today + ' · ' + its.length + ' בקרות, לפי הסטטוסים בטראקר</div>'
+    + '<div class="sum"><div><b>' + done.length + '</b>יושמו</div><div><b>' + open.length + '</b>חלקי או לא מיושם</div><div><b>' + cpc.length + '</b>Cloud PC לבדיקה</div><div><b>' + rest.length + '</b>בקרות נוספות</div><div><b>' + na.length + '</b>לא רלוונטי</div></div>'
+    + (physPending ? '<div class="warn">' + physPending + ' בקרות מחשב פיזי עדיין "טרם נבדק". אם כל המחשבים הם Cloud PC, סמן אותן לא רלוונטי מדף הלקוח.</div>' : '')
+    + '<p class="lead">סדר עבודה: קודם סעיף 1, לסגור את מה שפתוח. אחר כך סעיף 2, בקרות ה-Cloud PC. בסעיף 3 קודם Critical ו-High (' + hi + ' בקרות). כל בקרה שנבדקה מסמנים בטראקר, והדוח נבנה משם.</p>'
+    + '<h2>1. בקרות פתוחות: חלקי או לא מיושם</h2>' + (open.length ? '<table>' + head('מה תועד', 'תנאי Pass') + '<tbody>' + open.map(openRow).join('') + '</tbody></table>' : '<p class="lead">אין.</p>')
+    + '<h2>2. בקרות Cloud PC שעוד לא נבדקו</h2>' + (cpc.length ? '<table>' + head('איפה בודקים', 'תנאי Pass') + '<tbody>' + cpc.map(row).join('') + '</tbody></table>' : '<p class="lead">כל בקרות ה-Cloud PC נבדקו.</p>')
+    + '<h2>3. שאר הבקרות, לפי תחום</h2><p class="lead">בבקרות עם הערת Cloud PC ההערה מסבירה איך הבקרה נבדקת בסביבת Cloud PC.</p>' + restHtml
+    + '<h2>4. לעיון: מה כבר סגור</h2><h3>יושמו <span class="n">' + done.length + '</span></h3><ul class="plain">' + done.map(i => '<li>' + e(i.title) + (c.items[i.id].notes ? ': <span dir="auto">' + e(c.items[i.id].notes) + '</span>' : '') + '</li>').join('') + '</ul>'
+    + '<h3>לא רלוונטי <span class="n">' + na.length + '</span></h3><ul class="plain">' + na.map(i => '<li>' + e(i.title) + (CLOUDPC_NA[i.id] ? ': <span dir="ltr">' + e(CLOUDPC_NA[i.id]) + '</span>' : '') + '</li>').join('') + '</ul>'
+    + '</main></body></html>';
+}
+function openCloudPcChecklistUI() {
+  const c = getClient(currentClientId); if (!usesCloudPc(c)) return;
+  const url = URL.createObjectURL(new Blob([buildCloudPcChecklistHtml(c)], {type: 'text/html'}));
+  const w = window.open(url, '_blank');
+  if (!w) { const a = document.createElement('a'); a.href = url; a.download = (c.name || 'client').replace(/[\\/:*?"<>|]/g, '_') + '_CloudPC_Checklist.html'; a.click(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const isHiddenFor = (c, item) => item.scope === 'cloudpc' && !usesCloudPc(c);
 function cloudPcNoteHtml(itemId) {
