@@ -489,6 +489,7 @@ body{font-family:'Segoe UI','Arial Hebrew',system-ui,sans-serif;background:var(-
     <span id="sync-status" onclick="handleSyncClick()" style="font-size:.75rem;cursor:pointer;opacity:.85;transition:opacity .2s" title="סטטוס SharePoint Sync">☁️ לא מחובר</span>
     <div class="topbar-actions" id="topbar-actions">
       <a class="btn btn-ghost btn-sm" href="ai-security-guide.html" target="_blank" rel="noopener" style="text-decoration:none">📘 המדריך</a>
+      <a class="btn btn-ghost btn-sm" href="e5-overlap.html" target="_blank" rel="noopener" style="text-decoration:none" title="מיפוי חפיפה מול ה-E5 Tracker">🔗 מיפוי E5</a>
       <button class="btn btn-ghost btn-sm" onclick="showImport()">📥 ייבוא</button>
       <button class="btn btn-gold btn-sm" onclick="showNewClient()">➕ לקוח חדש</button>
     </div>
@@ -952,6 +953,7 @@ function showDashboard() {
   showView('dashboard');
   document.getElementById('topbar-actions').innerHTML = `
     <a class="btn btn-ghost btn-sm" href="ai-security-guide.html" target="_blank" rel="noopener" style="text-decoration:none">📘 המדריך</a>
+    <a class="btn btn-ghost btn-sm" href="e5-overlap.html" target="_blank" rel="noopener" style="text-decoration:none" title="מיפוי חפיפה מול ה-E5 Tracker">🔗 מיפוי E5</a>
     <button class="btn btn-ghost btn-sm" onclick="showImport()">📥 ייבוא</button>
     <button class="btn btn-ghost btn-sm" onclick="exportAllJSON()">📤 ייצוא הכל</button>
     <button class="btn btn-gold btn-sm" onclick="showNewClient()">➕ לקוח חדש</button>`;
