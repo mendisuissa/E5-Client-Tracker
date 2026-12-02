@@ -1,0 +1,155 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מיפוי חפיפה: E5 Tracker מול AI Security Tracker</title><style>
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f1f5f9;color:#1e293b;margin:0;padding:28px;line-height:1.6}
+main{max-width:1200px;margin:auto}h1{color:#0f3460;margin:0 0 6px}h2{color:#0f3460;margin:28px 0 10px}
+.sub{color:#64748b;margin-bottom:18px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.st{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center}.st b{display:block;font-size:1.6rem;color:#0f3460}
+.st span{font-size:.8rem;color:#64748b}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;font-size:.86rem}
+th{background:#0f3460;color:#fff;text-align:right;padding:9px}td{padding:9px;border-top:1px solid #e2e8f0;vertical-align:top}
+.id{font-size:.72rem;color:#64748b;direction:ltr;text-align:right}.why{font-size:.78rem;color:#475569;text-align:left}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:10px;padding:0 8px}
+.sync{font-size:.72rem;color:#64748b;margin-top:3px}.legend td{font-size:.82rem}
+.uniq{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;margin-bottom:10px}.uniq ul{margin:6px 0;padding-right:20px;font-size:.84rem}
+</style></head><body><main>
+<h1>מיפוי חפיפה: E5 Tracker מול AI Security Tracker</h1>
+<div class="sub">נבנה ב-02.12.2026 מהשוואת קריטריוני ה-Pass של שתי המערכות. 271 בקרות E5, 108 בקרות AI.</div>
+<div class="stats">
+  <div class="st"><b>12</b><span>קשרים שמאפשרים העברת סטטוס</span></div>
+  <div class="st"><b>14</b><span>בקרות AI שאפשר למלא מסקר E5 או להפך</span></div>
+  <div class="st"><b>18</b><span>קשרים "קשור בלבד" (רמז, בלי העברה)</span></div>
+  <div class="st"><b>73</b><span>בקרות AI בלי מקבילה ב-E5</span></div>
+</div>
+<h2>סוגי קשר</h2>
+<table class="legend"><thead><tr><th>סוג</th><th>משמעות</th><th>העברת סטטוס</th></tr></thead><tbody>
+<tr><td><span class="pill" style="--c:#166534">זהה</span></td><td>אותה בדיקה ואותו רף Pass</td><td>דו-כיווני</td></tr>
+<tr><td><span class="pill" style="--c:#1d4ed8">E5 מכסה</span></td><td>ה-Pass ב-E5 מחמיר או רחב יותר</td><td>Pass ב-E5 מסמן Pass ב-AI</td></tr>
+<tr><td><span class="pill" style="--c:#7c3aed">AI מכסה</span></td><td>ה-Pass ב-AI מחמיר יותר</td><td>Pass ב-AI מסמן Pass ב-E5</td></tr>
+<tr><td><span class="pill" style="--c:#7c3aed">צירוף</span></td><td>בקרת E5 אחת = כמה בקרות AI</td><td>Pass ב-E5 רק כשכל בקרות ה-AI עברו</td></tr>
+<tr><td><span class="pill" style="--c:#64748b">קשור בלבד</span></td><td>אותו נושא, רף שונה</td><td>אין; מוצג כרמז ליד הבקרה</td></tr>
+</tbody></table>
+<p class="sub">כלל: מעבירים אוטומטית רק Pass. סטטוס חלקי, לא מיושם או לא רלוונטי מוצג מהמערכת השנייה, והבודק מחליט.</p>
+<h2>המיפוי (30 קשרים)</h2>
+<table><thead><tr><th style="width:26%">בקרת E5</th><th style="width:12%">קשר</th><th style="width:30%">בקרות AI</th><th>נימוק</th></tr></thead><tbody><tr>
+  <td><b>DLP מכסה את Microsoft 365 Copilot</b><div class="id">p9-dlp-copilot · AI Security</div></td>
+  <td><span class="pill" style="--c:#7c3aed">AI מכסה</span><div class="sync">AI → E5</div></td>
+  <td><div><b>DLP למיקום Microsoft 365 Copilot ו-Copilot Chat</b><div class="id">p2-copilot-dlp · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 passes with one active policy covering Copilot. The AI control also requires SIT and label rules plus a blocked test prompt.</td></tr><tr>
+  <td><b>Sensitivity Labels אוכפים הרשאות ב-Copilot</b><div class="id">p9-labels-copilot · AI Security</div></td>
+  <td><span class="pill" style="--c:#166534">זהה</span><div class="sync">דו-כיווני</div></td>
+  <td><div><b>הצפנה ב-Labels: הרשאות VIEW ו-EXTRACT נבדקו מול Copilot</b><div class="id">p2-extract · Purview</div></div></td>
+  <td class="why" dir="ltr">Both check that label protection is enforced in Copilot (a user without EXTRACT gets no content).</td></tr><tr>
+  <td><b>Sensitivity Labels אוכפים הרשאות ב-Copilot</b><div class="id">p9-labels-copilot · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>סדר עדיפויות Labels וירושה בתוכן ש-Copilot יוצר</b><div class="id">p2-label-priority · Purview</div></div><div><b>Sensitivity labels מופעלים לקבצי Office ב-SharePoint ו-OneDrive</b><div class="id">p2-labels-sp · Purview</div></div></td>
+  <td class="why" dir="ltr">Label inheritance and SharePoint label enablement are prerequisites, not the same check.</td></tr><tr>
+  <td><b>Purview DSPM for AI — Oversharing Assessment רץ</b><div class="id">p9-dspm-ai · AI Security</div></td>
+  <td><span class="pill" style="--c:#1d4ed8">E5 מכסה</span><div class="sync">E5 → AI</div></td>
+  <td><div><b>Oversharing assessment ב-DSPM for AI</b><div class="id">p10-oversharing-assess · Oversharing</div></div></td>
+  <td class="why" dir="ltr">E5 requires the oversharing assessment run AND recommendations implemented AND AI policies active.</td></tr><tr>
+  <td><b>Purview DSPM for AI — Oversharing Assessment רץ</b><div class="id">p9-dspm-ai · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>DSPM החדש מופעל: מיפוי שימוש ביישומי AI ו-Shadow AI</b><div class="id">p2-dspm · Purview</div></div><div><b>One-click policies של DSPM for AI הופעלו</b><div class="id">p2-oneclick · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 mentions active AI policies in general; the AI tracker checks specific one-click policies.</td></tr><tr>
+  <td><b>Generative AI App Discovery מופעל (MDCA)</b><div class="id">p9-genai-discovery · AI Security</div></td>
+  <td><span class="pill" style="--c:#1d4ed8">E5 מכסה</span><div class="sync">E5 → AI</div></td>
+  <td><div><b>Cloud Discovery מזהה שירותי Generative AI בשימוש</b><div class="id">p3-discovery · Shadow AI</div></div><div><b>אפליקציות AI סווגו Sanctioned/Unsanctioned לפי דירוג סיכון</b><div class="id">p3-risk · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">E5 passes only when generative AI apps are discovered and classified sanctioned/unsanctioned with an alert or block policy.</td></tr><tr>
+  <td><b>Generative AI App Discovery מופעל (MDCA)</b><div class="id">p9-genai-discovery · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Discovery policy שמתריעה על אפליקציית Generative AI חדשה</b><div class="id">p3-newapp-policy · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">E5 accepts any alert or block policy; the AI control asks for a discovery policy on new generative AI apps.</td></tr><tr>
+  <td><b>Microsoft Entra Agent ID — CA + ID Protection for Agents מוגדר</b><div class="id">p9-agent-ca · AI Security</div></td>
+  <td><span class="pill" style="--c:#7c3aed">צירוף</span><div class="sync">AI → E5 (כשכולם עברו)</div></td>
+  <td><div><b>Conditional Access לסוכנים</b><div class="id">p9-ca-agents · AI Agents</div></div><div><b>Identity Protection: מדיניות לסוכנים בסיכון</b><div class="id">p9-risky-agents · AI Agents</div></div></td>
+  <td class="why" dir="ltr">E5 needs a Conditional Access policy for agents AND agent risk active; these are two separate AI controls.</td></tr><tr>
+  <td><b>Agent Inventory מלא ומעודכן</b><div class="id">p9-agentinventory · AI Security</div></td>
+  <td><span class="pill" style="--c:#1d4ed8">E5 מכסה</span><div class="sync">E5 → AI</div></td>
+  <td><div><b>Inventory של סוכני AI בענן (Copilot Studio, Foundry, Microsoft 365)</b><div class="id">p9-inventory · AI Agents</div></div></td>
+  <td class="why" dir="ltr">E5 needs a complete inventory with owners, including agents registered the old way; the AI control needs agents visible in Defender.</td></tr><tr>
+  <td><b>Agent Inventory מלא ומעודכן</b><div class="id">p9-agentinventory · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Inventory של סוכני AI מקומיים ותצורות MCP בתחנות</b><div class="id">p4-inventory · Local Agents</div></div></td>
+  <td class="why" dir="ltr">Local agents on endpoints are a separate inventory in the AI tracker.</td></tr><tr>
+  <td><b>Agent Lifecycle Management מוגדר</b><div class="id">p9-agentlifecycle · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>ממשל סוכנים: Sponsor, תפוגת הרשאות ומדיניות חוסר פעילות</b><div class="id">p9-sponsors · AI Agents</div></div></td>
+  <td class="why" dir="ltr">E5 checks a quarterly lifecycle process; the AI control checks Entra sponsors, access expiry and the inactivity policy.</td></tr><tr>
+  <td><b>Agent Governance Framework מוגדר</b><div class="id">p9-agentgov · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Agents שהתגלו נסקרו מול מדיניות הארגון</b><div class="id">p4-review · Local Agents</div></div><div><b>סיכון והמלצות לסוכנים נסקרו וטופלו</b><div class="id">p9-risk · AI Agents</div></div></td>
+  <td class="why" dir="ltr">Both are governance of agents; E5 asks for a documented framework, the AI tracker for reviewed agents and risk.</td></tr><tr>
+  <td><b>Copilot Readiness Assessment בוצע</b><div class="id">p9-readiness · AI Security</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>תוכנית Copilot מאובטח לפי ה-Blueprint של Microsoft</b><div class="id">p10-blueprint · Oversharing</div></div><div><b>מיפוי: AI Use Cases, דפדפנים, מכשירים, Agents, SaaS, Azure AI וסיווגי מידע</b><div class="id">p7-usecases · Governance</div></div></td>
+  <td class="why" dir="ltr">Copilot readiness and the blueprint plan cover the same decision from different angles.</td></tr><tr>
+  <td><b>MDE P2 מחובר לכל מכשיר (Windows + Mac + Linux)</b><div class="id">p3-mde · Endpoint</div></td>
+  <td><span class="pill" style="--c:#166534">זהה</span><div class="sync">דו-כיווני</div></td>
+  <td><div><b>כל התחנות Onboarded ל-Defender for Endpoint</b><div class="id">p3-mde-onboard · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">Both check full Defender for Endpoint onboarding (E5 bar: 98% of devices and servers).</td></tr><tr>
+  <td><b>Network Protection מופעל</b><div class="id">p3-netprot · Endpoint</div></td>
+  <td><span class="pill" style="--c:#166534">זהה</span><div class="sync">דו-כיווני</div></td>
+  <td><div><b>Network Protection מופעל במצב חסימה</b><div class="id">p3-netprotect · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">Network protection in block mode (E5 bar: 95% of devices).</td></tr><tr>
+  <td><b>Shadow IT Discovery מופעל (MDE Integration)</b><div class="id">p5-shadow · Cloud Apps</div></td>
+  <td><span class="pill" style="--c:#166534">זהה</span><div class="sync">דו-כיווני</div></td>
+  <td><div><b>אינטגרציית Defender for Cloud Apps ↔ Defender for Endpoint פעילה</b><div class="id">p3-integration · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">Both check the Defender for Endpoint integration feeding Cloud Discovery.</td></tr><tr>
+  <td><b>Sanctioned / Unsanctioned Apps מסומנות</b><div class="id">p5-sanction · Cloud Apps</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>אפליקציות AI לא מאושרות נחסמות בתחנות</b><div class="id">p3-block · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">E5 checks the top 50 apps; generative AI apps may not be among them.</td></tr><tr>
+  <td><b>MDCA Session Controls על ה-Apps הרגישים</b><div class="id">p5-session · Cloud Apps</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Session policy לאפליקציות AI מאושרות (למשל מכשירים מנוהלים בלבד)</b><div class="id">p3-session · Shadow AI</div></div></td>
+  <td class="why" dir="ltr">E5 covers sensitive apps in general; the AI control covers sanctioned AI apps.</td></tr><tr>
+  <td><b>Unified Audit Log מופעל ומחזיר אירועים</b><div class="id">p6-auditon · Purview</div></td>
+  <td><span class="pill" style="--c:#166534">זהה</span><div class="sync">דו-כיווני</div></td>
+  <td><div><b>Audit מופעל ואירועי פעילות AI זמינים לחקירה</b><div class="id">p2-audit · Purview</div></div></td>
+  <td class="why" dir="ltr">Unified audit log on and returning events.</td></tr><tr>
+  <td><b>Sensitivity Labels מפורסמות לכל הארגון</b><div class="id">p6-labels · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Sensitive Information Types ו-Labels מוגדרים כבסיס למדיניות AI</b><div class="id">p2-sit-labels · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 checks the published label hierarchy; the AI control checks that SITs and labels represent the data classes used by AI policies.</td></tr><tr>
+  <td><b>Endpoint DLP מופעל</b><div class="id">p6-edlp · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Endpoint DLP: חסימת העתקה, הדבקה והעלאה של מידע רגיש לאתרי AI</b><div class="id">p2-endpointdlp · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 Endpoint DLP covers USB, cloud and print; the AI control needs rules for AI sites.</td></tr><tr>
+  <td><b>Adaptive Protection (סיכון דינמי + DLP/IRM) מוגדר</b><div class="id">p6-adaptive · Purview</div></td>
+  <td><span class="pill" style="--c:#7c3aed">AI מכסה</span><div class="sync">AI → E5</div></td>
+  <td><div><b>Adaptive Protection: חסימת הדבקה והעלאה לאתרי AI למשתמשים בסיכון גבוה</b><div class="id">p2-adaptive · Purview</div></div></td>
+  <td class="why" dir="ltr">The AI control requires Adaptive Protection plus enforced blocking on AI sites for elevated-risk users.</td></tr><tr>
+  <td><b>Insider Risk Management — 3+ Policies</b><div class="id">p6-irm · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Insider Risk Management: מדיניות Risky AI usage</b><div class="id">p2-irm-ai · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 needs 3+ IRM policies of any kind; the AI control needs the Risky AI usage template.</td></tr><tr>
+  <td><b>Communication Compliance — לפי רגולציה</b><div class="id">p6-compl · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Communication Compliance לאינטראקציות AI</b><div class="id">p2-cc-ai · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 is regulation-driven; the AI control targets generative AI interactions.</td></tr><tr>
+  <td><b>Retention Policies מוגדרות</b><div class="id">p6-retention · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>שמירה (Retention) ל-Prompts ותשובות של Copilot</b><div class="id">p2-retention-ai · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 covers Exchange/SharePoint/OneDrive/Teams; the AI control covers Microsoft Copilot Experiences and Other AI apps.</td></tr><tr>
+  <td><b>eDiscovery (Standard) מוגדר</b><div class="id">p6-ediscovery-std · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>eDiscovery לאינטראקציות Copilot ו-AI</b><div class="id">p2-ediscovery-ai · Purview</div></div></td>
+  <td class="why" dir="ltr">E5 checks roles and case process; the AI control checks searches for Copilot item classes.</td></tr><tr>
+  <td><b>Data Risk Analytics (DSPM Recommendations) מיושם</b><div class="id">p6-riskanalytics · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>DSPM החדש מופעל: מיפוי שימוש ביישומי AI ו-Shadow AI</b><div class="id">p2-dspm · Purview</div></div></td>
+  <td class="why" dir="ltr">Both use DSPM recommendations; E5 measures risk score before and after.</td></tr><tr>
+  <td><b>SharePoint Advanced Management — Data Access Governance + Site Access Reviews</b><div class="id">p6-sam · Purview</div></td>
+  <td><span class="pill" style="--c:#166534">זהה</span><div class="sync">דו-כיווני</div></td>
+  <td><div><b>דוחות Data access governance הורצו ונסקרו</b><div class="id">p10-dag · Oversharing</div></div></td>
+  <td class="why" dir="ltr">Data access governance reports run and overexposed sites reviewed with owners.</td></tr><tr>
+  <td><b>SharePoint Advanced Management — Data Access Governance + Site Access Reviews</b><div class="id">p6-sam · Purview</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>Restricted access control ו-Site access review לאתרים חשופים</b><div class="id">p10-rac · Oversharing</div></div></td>
+  <td class="why" dir="ltr">E5 mentions site access reviews; the AI control also asks for restricted access control.</td></tr><tr>
+  <td><b>Global Secure Access — מה כלול ב-E5 מול Entra Suite</b><div class="id">p1-gsa · Identity</div></td>
+  <td><span class="pill" style="--c:#64748b">קשור בלבד</span><div class="sync">אין, רמז בלבד</div></td>
+  <td><div><b>רישוי Microsoft Entra Internet Access ותפקידים</b><div class="id">p8-license · Prompt Shield</div></div></td>
+  <td class="why" dir="ltr">E5 clarifies Global Secure Access entitlement; network prompt injection protection needs Entra Internet Access.</td></tr></tbody></table>
+<h2>מה רק סקר ה-AI בודק (73 בקרות)</h2>
+<div class="uniq"><b>🚪 AI Gateway: Azure API Management</b> (9)<ul><li>מיפוי אפליקציות ו-Agents ארגוניים שקוראים למודלים</li><li>מופע API Management ב-Tier תומך יכולות AI Gateway</li><li>אימות והרשאה ב-Gateway (Token validation, Managed Identity)</li><li>הגבלת קצב ומכסות Tokens לכל אפליקציה</li><li>ניתוב בין מודלים, ניהול עומסים ושרידות</li><li>מדיניות llm-content-safety עם Prompt Shields</li><li>Telemetry: Tokens, Latency וניטור שימוש</li><li>ממשקי MCP ו-API של Agents מנוהלים דרך ה-Gateway</li><li>בדיקת Bypass: אין גישה ישירה ל-Backends שעוקפת את ה-Gateway</li></ul></div><div class="uniq"><b>🔍 מידע ו-AI: Microsoft Purview</b> (10)<ul><li>תובנות Oversharing ב-Microsoft 365 נבדקו</li><li>מדיניות DLP ל-AI נבנתה ב-Simulation וכוילה</li><li>Browser Data Security ב-Edge: בדיקת טקסט Prompt בזמן אמת</li><li>אתרי AI צד שלישי: Onboarding, הרחבת דפדפן או אינטגרציית Edge</li><li>פערי כיסוי מתועדים: דפדפנים אחרים, Desktop, API ומכשירים לא מנוהלים</li><li>Audit, eDiscovery, Insider Risk ו-Communication Compliance לאינטראקציות AI</li><li>Collection policy לאיסוף תוכן Prompts מאפליקציות AI</li><li>Microsoft Purview browser extension והתחנות Onboarded ל-Purview</li><li>חסימה Inline של מידע רגיש לאפליקציות AI ב-Edge</li><li>Copilot Studio: מקורות ידע מסווגים ו-DLP לסוכנים</li></ul></div><div class="uniq"><b>🤖 סוכני AI מקומיים: Defender for Endpoint</b> (3)<ul><li>מטריצת תמיכה נבדקה: OS, Agents ו-MCP</li><li>דרישות Runtime Protection: Defender Antivirus פעיל, Windows ו-Agent נתמכים</li><li>AI Agent Runtime Protection (Preview) בפיילוט על קבוצת בדיקה</li></ul></div><div class="uniq"><b>🌐 AI בענן: Defender for Cloud</b> (21)<ul><li>Defender CSPM מופעל על המנויים עם AI Workloads</li><li>AI Bill of Materials ומיפוי משאבי AI</li><li>המלצות Posture לעומסי AI: זהויות, הרשאות, חשיפת Endpoints, IaC</li><li>נתיבי תקיפה (Attack Paths) לעומסי AI נבדקו</li><li>Defender for AI Services מופעל על משאבי AI נתמכים</li><li>Guardrails במניעה: Prompt Shields/Content Safety על שירותי AI בענן</li><li>התראות AI מחוברות ל-Defender XDR ול-SOC</li><li>ראיות Prompt: החלטת פרטיות לפני הפעלה</li><li>Posture ל-AI Agents: נבדק הצורך ב-Microsoft Agent 365</li><li>Enable user prompt evidence: הוחלט והוגדר</li><li>Enable data security for AI interactions (שילוב Purview)</li><li>AI model security: סריקת מודלים ב-Azure Machine Learning</li><li>הקשר משתמש בקריאות Azure OpenAI (UserSecurityContext)</li><li>משאבי Azure AI: גישה ברשת מוגבלת ו-Private Link</li><li>משאבי Azure AI: מפתחות מושבתים, זהות Entra בלבד</li><li>Diagnostic logs ו-Application Insights למשאבי AI</li><li>סוכני Foundry: Guardrails, Jailbreak, MCP allowed tools ו-Human in the loop</li><li>בדיקות IaC למשאבי AI (DevOps security)</li><li>AI ב-AWS ו-GCP: Bedrock ו-Vertex AI מכוסים</li><li>Prompt Shields ב-Foundry: User prompt attack ו-Document attack</li><li>Content filters, Protected material ו-Blocklists על מודלים ב-Foundry</li></ul></div><div class="uniq"><b>📧 Prompt Injection בדואר: MDO P2</b> (6)<ul><li>רישוי Defender for Office 365 Plan 2 מאומת לכל תיבות הדואר</li><li>מדיניות High Confidence Phishing מוגדרת לפעולה מחמירה</li><li>חקירה: Threat Explorer ו-Advanced Hunting לפי Detection Technology</li><li>תהליך SOC לזיהויי Prompt Injection במייל</li><li>הגנת הדואר משולבת עם הגנות Runtime של Copilot/Agents ובקרות נתונים</li><li>בדיקה מבוקרת: מייל Prompt Injection מזוהה ומטופל</li></ul></div><div class="uniq"><b>🧭 ממשל, רישוי ופיילוט</b> (7)<ul><li>החלטה לפי תרחיש: איזו שכבה פותרת כל צורך</li><li>רישוי אומת לכל רכיב בנפרד</li><li>חיוב לפי צריכה: Meters, Region ותקציב</li><li>רשימת יכולות Preview ותנאי שימוש</li><li>השלכות פרטיות ושמירת Logs נבדקו לפני איסוף תוכן Prompt</li><li>קריטריוני הצלחה לפיילוט הוגדרו ונבדקו</li><li>Compliance Manager: הערכות לרגולציית AI</li></ul></div><div class="uniq"><b>🛡️ Prompt Injection ברשת: Entra Internet Access</b> (10)<ul><li>Internet Access traffic forwarding profile מופעל</li><li>TLS inspection במצב Inspect</li><li>מחזור חיים לתעודת TLS inspection</li><li>Global Secure Access client מותקן ובריא בתחנות</li><li>Prompt policy עם פעולת Block לאפליקציות ה-AI בשימוש</li><li>Conversation schemes כוללים כתובות למשתמש מחובר ולא מחובר</li><li>Prompt policy מקושר ל-Security profile ול-Conditional Access</li><li>QUIC מטופל: חסום או מנוטב, כדי שלא יעקוף את הבדיקה</li><li>בדיקת אכיפה: Prompt Injection נחסם ונרשם</li><li>בדיקה שבועית ומדד זיהוי Prompt Injection</li></ul></div><div class="uniq"><b>🧩 סוכני AI: Defender + Entra Agent ID</b> (6)<ul><li>Security for AI agents מופעל עם Microsoft 365 connector</li><li>Real-time protection: כלל חסימה לסוכנים</li><li>Copilot Studio: מעבר מה-Onboarding הישן לפני 23.12.2026</li><li>Prompt evidence collection לסוכנים: הוחלט והוגדר</li><li>זיהויי איומים לסוכנים מגיעים ל-XDR ומטופלים</li><li>Entra Agent ID: סוכנים עם זהות ייעודית ב-Entra</li></ul></div><div class="uniq"><b>📂 Copilot: Oversharing ו-SharePoint</b> (1)<ul><li>Restricted Content Discovery לאתרים רגישים</li></ul></div>
+</main></body></html>

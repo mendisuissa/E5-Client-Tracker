@@ -1,0 +1,256 @@
+{
+  "type": "e5-ai-overlap",
+  "version": 1,
+  "built": "2026-12-02",
+  "e5Source": "E5-Client-Tracker/e5-client-tracker.html (c209aef)",
+  "aiControls": 108,
+  "e5Controls": 271,
+  "relations": [
+    {
+      "e5": "p9-dlp-copilot",
+      "ai": [
+        "p2-copilot-dlp"
+      ],
+      "type": "ai_covers",
+      "why": "E5 passes with one active policy covering Copilot. The AI control also requires SIT and label rules plus a blocked test prompt."
+    },
+    {
+      "e5": "p9-labels-copilot",
+      "ai": [
+        "p2-extract"
+      ],
+      "type": "same",
+      "why": "Both check that label protection is enforced in Copilot (a user without EXTRACT gets no content)."
+    },
+    {
+      "e5": "p9-labels-copilot",
+      "ai": [
+        "p2-label-priority",
+        "p2-labels-sp"
+      ],
+      "type": "related",
+      "why": "Label inheritance and SharePoint label enablement are prerequisites, not the same check."
+    },
+    {
+      "e5": "p9-dspm-ai",
+      "ai": [
+        "p10-oversharing-assess"
+      ],
+      "type": "e5_covers",
+      "why": "E5 requires the oversharing assessment run AND recommendations implemented AND AI policies active."
+    },
+    {
+      "e5": "p9-dspm-ai",
+      "ai": [
+        "p2-dspm",
+        "p2-oneclick"
+      ],
+      "type": "related",
+      "why": "E5 mentions active AI policies in general; the AI tracker checks specific one-click policies."
+    },
+    {
+      "e5": "p9-genai-discovery",
+      "ai": [
+        "p3-discovery",
+        "p3-risk"
+      ],
+      "type": "e5_covers",
+      "why": "E5 passes only when generative AI apps are discovered and classified sanctioned/unsanctioned with an alert or block policy."
+    },
+    {
+      "e5": "p9-genai-discovery",
+      "ai": [
+        "p3-newapp-policy"
+      ],
+      "type": "related",
+      "why": "E5 accepts any alert or block policy; the AI control asks for a discovery policy on new generative AI apps."
+    },
+    {
+      "e5": "p9-agent-ca",
+      "ai": [
+        "p9-ca-agents",
+        "p9-risky-agents"
+      ],
+      "type": "all_of",
+      "why": "E5 needs a Conditional Access policy for agents AND agent risk active; these are two separate AI controls."
+    },
+    {
+      "e5": "p9-agentinventory",
+      "ai": [
+        "p9-inventory"
+      ],
+      "type": "e5_covers",
+      "why": "E5 needs a complete inventory with owners, including agents registered the old way; the AI control needs agents visible in Defender."
+    },
+    {
+      "e5": "p9-agentinventory",
+      "ai": [
+        "p4-inventory"
+      ],
+      "type": "related",
+      "why": "Local agents on endpoints are a separate inventory in the AI tracker."
+    },
+    {
+      "e5": "p9-agentlifecycle",
+      "ai": [
+        "p9-sponsors"
+      ],
+      "type": "related",
+      "why": "E5 checks a quarterly lifecycle process; the AI control checks Entra sponsors, access expiry and the inactivity policy."
+    },
+    {
+      "e5": "p9-agentgov",
+      "ai": [
+        "p4-review",
+        "p9-risk"
+      ],
+      "type": "related",
+      "why": "Both are governance of agents; E5 asks for a documented framework, the AI tracker for reviewed agents and risk."
+    },
+    {
+      "e5": "p9-readiness",
+      "ai": [
+        "p10-blueprint",
+        "p7-usecases"
+      ],
+      "type": "related",
+      "why": "Copilot readiness and the blueprint plan cover the same decision from different angles."
+    },
+    {
+      "e5": "p3-mde",
+      "ai": [
+        "p3-mde-onboard"
+      ],
+      "type": "same",
+      "why": "Both check full Defender for Endpoint onboarding (E5 bar: 98% of devices and servers)."
+    },
+    {
+      "e5": "p3-netprot",
+      "ai": [
+        "p3-netprotect"
+      ],
+      "type": "same",
+      "why": "Network protection in block mode (E5 bar: 95% of devices)."
+    },
+    {
+      "e5": "p5-shadow",
+      "ai": [
+        "p3-integration"
+      ],
+      "type": "same",
+      "why": "Both check the Defender for Endpoint integration feeding Cloud Discovery."
+    },
+    {
+      "e5": "p5-sanction",
+      "ai": [
+        "p3-block"
+      ],
+      "type": "related",
+      "why": "E5 checks the top 50 apps; generative AI apps may not be among them."
+    },
+    {
+      "e5": "p5-session",
+      "ai": [
+        "p3-session"
+      ],
+      "type": "related",
+      "why": "E5 covers sensitive apps in general; the AI control covers sanctioned AI apps."
+    },
+    {
+      "e5": "p6-auditon",
+      "ai": [
+        "p2-audit"
+      ],
+      "type": "same",
+      "why": "Unified audit log on and returning events."
+    },
+    {
+      "e5": "p6-labels",
+      "ai": [
+        "p2-sit-labels"
+      ],
+      "type": "related",
+      "why": "E5 checks the published label hierarchy; the AI control checks that SITs and labels represent the data classes used by AI policies."
+    },
+    {
+      "e5": "p6-edlp",
+      "ai": [
+        "p2-endpointdlp"
+      ],
+      "type": "related",
+      "why": "E5 Endpoint DLP covers USB, cloud and print; the AI control needs rules for AI sites."
+    },
+    {
+      "e5": "p6-adaptive",
+      "ai": [
+        "p2-adaptive"
+      ],
+      "type": "ai_covers",
+      "why": "The AI control requires Adaptive Protection plus enforced blocking on AI sites for elevated-risk users."
+    },
+    {
+      "e5": "p6-irm",
+      "ai": [
+        "p2-irm-ai"
+      ],
+      "type": "related",
+      "why": "E5 needs 3+ IRM policies of any kind; the AI control needs the Risky AI usage template."
+    },
+    {
+      "e5": "p6-compl",
+      "ai": [
+        "p2-cc-ai"
+      ],
+      "type": "related",
+      "why": "E5 is regulation-driven; the AI control targets generative AI interactions."
+    },
+    {
+      "e5": "p6-retention",
+      "ai": [
+        "p2-retention-ai"
+      ],
+      "type": "related",
+      "why": "E5 covers Exchange/SharePoint/OneDrive/Teams; the AI control covers Microsoft Copilot Experiences and Other AI apps."
+    },
+    {
+      "e5": "p6-ediscovery-std",
+      "ai": [
+        "p2-ediscovery-ai"
+      ],
+      "type": "related",
+      "why": "E5 checks roles and case process; the AI control checks searches for Copilot item classes."
+    },
+    {
+      "e5": "p6-riskanalytics",
+      "ai": [
+        "p2-dspm"
+      ],
+      "type": "related",
+      "why": "Both use DSPM recommendations; E5 measures risk score before and after."
+    },
+    {
+      "e5": "p6-sam",
+      "ai": [
+        "p10-dag"
+      ],
+      "type": "same",
+      "why": "Data access governance reports run and overexposed sites reviewed with owners."
+    },
+    {
+      "e5": "p6-sam",
+      "ai": [
+        "p10-rac"
+      ],
+      "type": "related",
+      "why": "E5 mentions site access reviews; the AI control also asks for restricted access control."
+    },
+    {
+      "e5": "p1-gsa",
+      "ai": [
+        "p8-license"
+      ],
+      "type": "related",
+      "why": "E5 clarifies Global Secure Access entitlement; network prompt injection protection needs Entra Internet Access."
+    }
+  ]
+}
