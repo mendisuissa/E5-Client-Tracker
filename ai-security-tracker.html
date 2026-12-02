@@ -2905,10 +2905,10 @@ function _clearMsalState() {
 }
 
 // ── Graph helper ────────────────────────────────
-async function _token() {
+async function _token(extraScopes) {
   const acc = _msal.getAllAccounts();
   if (!acc.length) throw new Error('Not authenticated');
-  const scopes = ['https://graph.microsoft.com/Sites.ReadWrite.All'];
+  const scopes = extraScopes || ['https://graph.microsoft.com/Sites.ReadWrite.All'];
   try {
     return (await _msal.acquireTokenSilent({ scopes, account: acc[0] })).accessToken;
   } catch(e) {
@@ -2924,8 +2924,8 @@ async function _token() {
   }
 }
 
-async function graph(method, path, body) {
-  const token = await _token();
+async function graph(method, path, body, scopes) {
+  const token = await _token(scopes);
   const r = await fetch('https://graph.microsoft.com/v1.0' + path, {
     method,
     headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -2933,7 +2933,7 @@ async function graph(method, path, body) {
   });
   if (method === 'DELETE') return null;
   const json = await r.json();
-  if (!r.ok) throw new Error(json?.error?.message || r.status);
+  if (!r.ok) throw new Error((json?.error?.message || r.status) + ' [' + method + ' ' + path.split('?')[0].replace(/\/sites\/[^/]+/, '/sites/…') + ']');
   return json;
 }
 
@@ -2945,6 +2945,7 @@ async function _siteIdCached() {
   return _siteId;
 }
 
+const MANAGE_SCOPES = ['https://graph.microsoft.com/Sites.Manage.All'];
 async function ensureLists() {
   const sid = await _siteIdCached();
   const res = await graph('GET', `/sites/${sid}/lists?$select=id,displayName`);
@@ -2961,7 +2962,7 @@ async function ensureLists() {
         { name: 'DataJson', text: { allowMultipleLines: true, linesForEditing: 20, maxLength: 65535 } },
       ],
       list: { template: 'genericList' }
-    });
+    }, MANAGE_SCOPES);
     _listId = l.id;
     toast('✅ רשימה AI_Clients נוצרה', 'success');
   } else {
@@ -2982,7 +2983,7 @@ async function ensureLists() {
         { name: 'UpdatedBy', text: {} },
       ],
       list: { template: 'genericList' }
-    });
+    }, MANAGE_SCOPES);
     _logListId = l.id;
   } else {
     _logListId = existing[SP_CONFIG.logListName];
