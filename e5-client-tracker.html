@@ -2005,6 +2005,7 @@ function renderClientView() {
     <h1>${c.name}</h1>
     <div class="client-view-meta">
       <span>🏗️ ${modeLabel}</span>
+      ${usesCloudPc(c) ? `<span style="cursor:pointer;text-decoration:underline" onclick="markPhysicalNaUI()">➖ בקרות מחשב פיזי: סמן לא רלוונטי</span>` : ''}
       ${c.consultant ? `<span>🧑‍💼 ${c.consultant}</span>` : ''}
       ${c.contact ? `<span>👤 ${c.contact}</span>` : ''}
       ${c.licenses ? `<span>👥 ${c.licenses} משתמשים</span>` : ''}
@@ -2124,7 +2125,7 @@ function buildItemRow(item, c) {
       <div class="item-check ${isDone ? 'checked' : isPartial ? 'partial' : isFail ? 'fail' : ''}">${isDone ? '✓' : isPartial ? '◐' : isFail ? '✕' : isNA ? '—' : ''}</div>
       <div class="priority-dot ${pClass}"></div>
       <div class="item-body">
-        <div class="item-title ${isDone ? 'done' : ''}">${item.title}${item.scope === 'cloudpc' ? ' <span style="font-size:.68rem;background:#dbeafe;color:#1e3a8a;border-radius:4px;padding:0 5px">Cloud PC</span>' : ''}</div>
+        <div class="item-title ${isDone ? 'done' : ''}">${item.title}${isPhysicalOnlyFor(c, item) ? ' <span style="font-size:.68rem;background:#f1f5f9;color:#475569;border-radius:4px;padding:0 5px">מחשב פיזי בלבד</span>' : ''}${item.scope === 'cloudpc' ? ' <span style="font-size:.68rem;background:#dbeafe;color:#1e3a8a;border-radius:4px;padding:0 5px">Cloud PC</span>' : ''}</div>
         <div class="item-meta">
           ${isDone && data.date ? `<span class="item-date">📅 ${data.date}</span>` : ''}
           ${data.assignee ? `<span class="item-assignee">👤 ${data.assignee}</span>` : ''}
@@ -2521,8 +2522,24 @@ Object.assign(VERIFY, {"p2-cpc-provisioning":{"check":"Intune → Devices → Wi
 Object.assign(TITLE_EN, {"p2-cpc-provisioning":"Cloud PC provisioning policies reviewed (join type, network, image, region)","p2-cpc-sso":"Microsoft Entra single sign-on enabled for Cloud PCs","p2-cpc-compliance":"Compliance policy fit for Cloud PCs (no BitLocker requirement)","p2-cpc-redirection":"Device redirection restricted (clipboard, drives, USB, printers)","p2-cpc-screencapture":"Screen capture protection and watermarking for sensitive users","p2-cpc-clientdevice":"Connecting devices controlled (managed device, Windows App, Windows 365 Link)","p2-cpc-restore":"Cloud PC restore points configured","p2-cpc-network":"Cloud PC network connection healthy and egress controlled","p2-cpc-rbac":"Windows 365 administration limited to scoped roles","p2-cpc-lifecycle":"Cloud PC lifecycle reviewed (unused Cloud PCs, grace period)","p2-cpc-health":"Windows 365 alerts and connection quality monitored","p8-cpc-access":"CA: access to Cloud PCs requires strong authentication","p8-cpc-onlycpc":"CA: Microsoft 365 data reachable only from Cloud PCs or managed devices"});
 // Reason printed in the report when the consultant marks one of these physical-device controls Not applicable for a Cloud PC client.
 const CLOUDPC_NA = {"p2-autopilot":"Cloud PCs are provisioned by Windows 365 provisioning policies; Windows Autopilot does not apply.","p2-encrypt":"Cloud PC disks are encrypted at rest by Azure Storage server-side encryption; BitLocker is not supported on Cloud PCs.","p1-bitlockerkeys":"Cloud PCs have no BitLocker recovery keys.","p3-devicecontrol":"Removable storage on Cloud PCs is governed by USB and drive redirection (see the device redirection control)."};
+const CLOUDPC_NOTES_EXTRA = {
+  "p2-secureboot": "רלוונטי גם ל-Cloud PC: כל Cloud PC עם Secure Boot צריך את תעודות 2023. ב-Cloud PC שהוקצה מ-Managed image מעדכנים על ה-Cloud PC עצמו, לא ב-Image.",
+  "p2-compliance": "ב-Cloud PC בודקים מול מדיניות ה-Cloud PC: Defender, Firewall ו-Min OS, בלי Require BitLocker. דרישת BitLocker גורמת ל-Not compliant ואינה פער אבטחה."
+};
 const CLOUDPC_NOTES = {"p2-enroll":"Cloud PC נרשם ל-Intune אוטומטית ב-Provisioning. בדוק ש-Windows 365 → All Cloud PCs תואם לרשימת המכשירים ב-Intune ושכל Cloud PC ביצע Check-in לאחרונה. מכשירי הקצה שמהם מתחברים הם החלטה נפרדת (בקרת מכשירי קצה).","p2-compliance":"ל-Cloud PC נדרשת מדיניות Compliance נפרדת בלי Require BitLocker (בקרת Compliance ל-Cloud PC).","p2-block":"שתי שכבות: ה-Cloud PC הוא מכשיר Intune שעומד ב-Compliance, ומכשירי הקצה נשלטים דרך מדיניות הגישה ל-Cloud PC. ודא שדרישת Compliant device לא חוסמת חיבור ל-Cloud PC ממכשיר קצה שמותר לו.","p1-device":"שתי שכבות: ה-Cloud PC הוא מכשיר Intune שעומד ב-Compliance, ומכשירי הקצה נשלטים דרך מדיניות הגישה ל-Cloud PC.","p8-device":"החרג מהמדיניות את Windows 365, Azure Virtual Desktop, Microsoft Remote Desktop ו-Windows Cloud Login אם מותר להתחבר ל-Cloud PC ממכשיר לא מנוהל.","p2-noadmin":"Cloud PC: Devices → Windows 365 → User settings: Local admin כבוי בכל המדיניות. Pass: אין User settings עם Local admin פעיל.","p1-passwordless":"ב-Cloud PC ההזדהות החזקה מתבצעת בחיבור דרך Entra. הפעל SSO ב-Provisioning policy כדי ש-Authenticator, FIDO2 או Windows Hello במכשיר הקצה ישמשו גם לכניסה ל-Cloud PC.","p2-osversions":"Cloud PC: בדוק את ה-Image בכל Provisioning policy (Gallery של Windows 11 Enterprise או Custom image) ואת גיל ה-Custom images.","p2-updates":"טבעות עדכון ו-Autopatch חלים גם על Cloud PC. אפשר לבחור Windows Autopatch ישירות ב-Provisioning policy.","p2-analytics":"ב-Windows 365 יש גם דוחות ביצועים ואיכות חיבור ל-Cloud PC (Reports → Windows 365). השתמש בהם יחד עם Endpoint analytics לזיהוי Cloud PC בגודל לא מתאים.","p2-devicecleanup":"Cloud PC נמחק דרך הסרת רישיון ותקופת החסד, לא דרך Clean-up rules. הכללים רלוונטיים לרשומות מכשיר ישנות בלבד.","p3-mde":"Cloud PC: Onboarding דרך EDR policy ב-Intune, כמו מחשב רגיל. ודא שכל Cloud PC מופיע ב-Device inventory של Defender.","p5-block-dl":"עם Cloud PC עדיף לחסום גישה ישירה ל-Microsoft 365 ממכשירים לא מנוהלים (בקרת CA \"רק מ-Cloud PC\"), כך שהמידע נשאר בתוך ה-Cloud PC."};
+Object.entries(CLOUDPC_NOTES_EXTRA).forEach(([k, v]) => { CLOUDPC_NOTES[k] = CLOUDPC_NOTES[k] ? CLOUDPC_NOTES[k] + ' ' + v : v; });
 const usesCloudPc = c => !!(c && c.cloudPc);
+const isPhysicalOnlyFor = (c, item) => usesCloudPc(c) && !!CLOUDPC_NA[item.id];
+// One action for a client where every endpoint is a Cloud PC: physical-only controls still "pending" become N/A. Assessed controls are not touched.
+function markPhysicalNaUI() {
+  const c = getClient(currentClientId); if (!usesCloudPc(c)) return;
+  const ids = Object.keys(CLOUDPC_NA).filter(id => c.items[id] && (c.items[id].status || 'pending') === 'pending');
+  const done = Object.keys(CLOUDPC_NA).filter(id => c.items[id] && (c.items[id].status || 'pending') !== 'pending');
+  if (!ids.length) { alert('אין בקרות מחשב פיזי במצב "טרם נבדק".' + (done.length ? ' בקרות שכבר סומנו לא שונו.' : '')); return; }
+  if (!confirm('כל המחשבים של הלקוח הם Cloud PC?\n' + ids.length + ' בקרות מחשב פיזי (Autopilot, BitLocker, מפתחות BitLocker, USB) יסומנו "לא רלוונטי" עם הנימוק לדוח.' + (done.length ? '\n' + done.length + ' בקרות שכבר סומנו לא ישתנו.' : ''))) return;
+  ids.forEach(id => { c.items[id].status = 'na'; });
+  save(c.id); renderClientView();
+}
 const isHiddenFor = (c, item) => item.scope === 'cloudpc' && !usesCloudPc(c);
 function cloudPcNoteHtml(itemId) {
   const c = getClient(currentClientId);

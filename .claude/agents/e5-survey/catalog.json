@@ -351,7 +351,7 @@
    "pass": "Policy לכל Platform (Windows/macOS/iOS/Android) הכוללת BitLocker, Firewall, AV ו-Min OS, ו-Compliant ב-95% ומעלה.",
    "evidence": "",
    "powershellAlternative": false,
-   "cloudpc": "ל-Cloud PC נדרשת מדיניות Compliance נפרדת בלי Require BitLocker (בקרת Compliance ל-Cloud PC)."
+   "cloudpc": "ל-Cloud PC נדרשת מדיניות Compliance נפרדת בלי Require BitLocker (בקרת Compliance ל-Cloud PC). For Cloud PCs assess Defender, firewall and minimum OS; a Require BitLocker setting makes Cloud PCs Not compliant and is not a security gap."
   },
   {
    "id": "p2-block",
@@ -2535,7 +2535,8 @@
    "check": "במכשיר: ודא ש-Secure Boot מופעל ושה-DB מכיל את התעודה החדשה (הפקודות למטה). בטננט: דוחות Intune/Autopatch על Secure Boot אם זמינים.",
    "pass": "Secure Boot מופעל ו-DB מכיל Windows UEFI CA 2023 (או שקיימת תכנית עדכון BIOS/UEFI מתועדת) לכל הצי, כולל VMs.",
    "evidence": "דגימת פלט PowerShell + דוח Intune אם זמין.",
-   "powershellAlternative": true
+   "powershellAlternative": true,
+   "cloudpc": "Applies to Cloud PCs too: every Secure Boot enabled Cloud PC needs the 2023 certificates. For Cloud PCs provisioned from managed images, update on the Cloud PC, not the image."
   },
   {
    "id": "p2-credguard",
