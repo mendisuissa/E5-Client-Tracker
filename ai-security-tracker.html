@@ -2827,7 +2827,7 @@ async function initSharePoint() {
       auth: {
         clientId: SP_CONFIG.clientId,
         authority: `https://login.microsoftonline.com/${SP_CONFIG.tenantId}`,
-        redirectUri: MAIN_URL,
+        redirectUri: AUTH_URL,
       },
       cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: false }
     });
@@ -2858,6 +2858,14 @@ async function initSharePoint() {
     }
     // Existing session — auto-sync only on desktop
     const accounts = _msal.getAllAccounts();
+    // Back from auth.html after a mid-sync re-auth: finish the sync that was interrupted.
+    if (accounts.length > 0 && sessionStorage.getItem('resumeSyncAfterRedirect')) {
+      sessionStorage.removeItem('resumeSyncAfterRedirect');
+      setSyncStatus('syncing');
+      try { await ensureLists(); await pullFromSP(); await syncAllPending(); setSyncStatus('ok'); }
+      catch(e) { console.error('Resume sync error:', e); setSyncStatus('error', e.message?.substring(0,40)); }
+      return;
+    }
     if (accounts.length > 0 && !isMobile()) {
       setSyncStatus('syncing');
       await ensureLists();
@@ -2878,7 +2886,8 @@ async function spLogin() {
   const scopes = ['https://graph.microsoft.com/Sites.ReadWrite.All', 'User.Read'];
   _clearMsalState();
   try {
-    await _msal.loginRedirect({ scopes, redirectUri: MAIN_URL });
+    sessionStorage.setItem('authReturn', MAIN_URL);
+    await _msal.loginRedirect({ scopes, redirectUri: AUTH_URL });
   } catch(e) {
     console.error('SP login error:', e);
     setSyncStatus('error');
@@ -2908,7 +2917,8 @@ async function _token() {
     _clearMsalState();
     sessionStorage.setItem('resumeSyncAfterRedirect', '1');
     setSyncStatus('login', 'מאמת מחדש...');
-    await _msal.acquireTokenRedirect({ scopes, account: acc[0], redirectUri: MAIN_URL });
+    sessionStorage.setItem('authReturn', MAIN_URL);
+    await _msal.acquireTokenRedirect({ scopes, account: acc[0], redirectUri: AUTH_URL });
     // Page navigates away — nothing below executes
     throw new Error('Redirecting for re-auth');
   }

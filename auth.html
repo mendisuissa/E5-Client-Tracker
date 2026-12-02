@@ -4,13 +4,22 @@
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2/lib/msal-browser.min.js"></script>
 <script>
 const MAIN = 'https://mendisuissa.github.io/E5-Client-Tracker/e5-client-tracker.html';
+const BASE = 'https://mendisuissa.github.io/E5-Client-Tracker/';
+// The page that started the sign-in (set in sessionStorage before the redirect); E5 tracker by default.
+function returnUrl() {
+  const r = sessionStorage.getItem('authReturn');
+  sessionStorage.removeItem('authReturn');
+  return r && r.startsWith(BASE) ? r : MAIN;
+}
 
 const app = new msal.PublicClientApplication({
   auth: {
     clientId: '9ff0156b-2d45-4649-97a6-fd8135147067',
     authority: 'https://login.microsoftonline.com/28ebea5a-2667-45d2-a777-e778cfdf7509',
     redirectUri: 'https://mendisuissa.github.io/E5-Client-Tracker/auth.html'
-  }
+  },
+  // Same cache as the trackers, so the signed-in account is visible to them after the redirect.
+  cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: false }
 });
 
 app.initialize()
@@ -20,11 +29,11 @@ app.initialize()
       // Desktop popup — MSAL closes automatically, fallback after 1.5s
       setTimeout(() => { try { window.close(); } catch(e) {} }, 1500);
     } else {
-      // Mobile / redirect flow — חזור לאפליקציה
-      window.location.replace(MAIN);
+      // Redirect flow — חזור לדף שהתחיל את ההתחברות
+      window.location.replace(returnUrl());
     }
   })
-  .catch(() => window.location.replace(MAIN));
+  .catch(() => window.location.replace(returnUrl()));
 </script>
 </head>
 <body style="font-family:sans-serif;text-align:center;padding-top:40px">
