@@ -691,6 +691,19 @@ body{font-family:'Segoe UI','Arial Hebrew',system-ui,sans-serif;background:var(-
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-e5import">
+  <div class="modal" style="max-width:920px">
+    <h2>📥 ייבוא סטטוסים מה-E5 Tracker</h2>
+    <div style="font-size:.84rem;color:var(--text-muted,#64748b);margin-bottom:10px">קורא את הסטטוסים של אותו לקוח מסקר ה-E5 וממלא את בקרות ה-AI המקבילות. Pass מסומן אוטומטית. שאר הסטטוסים מוצעים רק כשהבדיקה זהה, ולא מסומנים. ה-E5 Tracker לא משתנה. <a href="e5-overlap.html" target="_blank" rel="noopener">איך נבנה המיפוי</a></div>
+    <div class="form-group"><label>לקוח ב-E5 Tracker</label><select id="e5imp-client" onchange="e5ImpRender()"></select></div>
+    <div id="e5imp-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('modal-e5import').classList.remove('open')">ביטול</button>
+      <button class="btn btn-gold" id="e5imp-apply" onclick="e5ImpApply()">📥 החל את המסומנים</button>
+    </div>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
 
@@ -972,7 +985,7 @@ function showClient(clientId) {
     <button class="btn btn-ghost btn-sm" onclick="showReport('${clientId}')">📄 דוח התקדמות</button>
     <button class="btn btn-gold btn-sm" onclick="showFindings('${clientId}')">📑 דוח ממצאים ללקוח</button>
     <button class="btn btn-ghost btn-sm" onclick="exportClientJSON()">📤 Export JSON</button>
-    <a class="btn btn-ghost btn-sm" href="e5-overlap.html" target="_blank" rel="noopener" style="text-decoration:none" title="מיפוי חפיפה מול ה-E5 Tracker">🔗 מיפוי E5</a>
+    <button class="btn btn-ghost btn-sm" onclick="openE5Import()" title="ממלא בקרות AI מהסטטוסים של אותו לקוח ב-E5 Tracker">📥 ייבוא מ-E5</button>
     <button class="btn btn-gold btn-sm" onclick="editClient('${clientId}')">✏️ ערוך</button>`;
 }
 
@@ -1192,7 +1205,7 @@ function buildItemRow(item, c) {
       <div class="item-check ${isDone ? 'checked' : isPartial ? 'partial' : isFail ? 'fail' : ''}">${isDone ? '✓' : isPartial ? '◐' : isFail ? '✕' : isNA ? '—' : ''}</div>
       <div class="priority-dot ${pClass}"></div>
       <div class="item-body">
-        <div class="item-title ${isDone ? 'done' : ''}">${item.title}${isPhysicalOnlyFor(c, item) ? ' <span style="font-size:.68rem;background:#f1f5f9;color:#475569;border-radius:4px;padding:0 5px">מחשב פיזי בלבד</span>' : ''}${item.scope === 'cloudpc' ? ' <span style="font-size:.68rem;background:#dbeafe;color:#1e3a8a;border-radius:4px;padding:0 5px">Cloud PC</span>' : ''}</div>
+        <div class="item-title ${isDone ? 'done' : ''}">${item.title}${e5Badge(c, item.id)}${isPhysicalOnlyFor(c, item) ? ' <span style="font-size:.68rem;background:#f1f5f9;color:#475569;border-radius:4px;padding:0 5px">מחשב פיזי בלבד</span>' : ''}${item.scope === 'cloudpc' ? ' <span style="font-size:.68rem;background:#dbeafe;color:#1e3a8a;border-radius:4px;padding:0 5px">Cloud PC</span>' : ''}</div>
         <div class="item-meta">
           ${isDone && data.date ? `<span class="item-date">📅 ${data.date}</span>` : ''}
           ${data.assignee ? `<span class="item-assignee">👤 ${data.assignee}</span>` : ''}
@@ -3094,6 +3107,126 @@ async function syncAllPending() {
 // ══════════════════════════════════════════════
 //  UTILS
 // ══════════════════════════════════════════════
+// ══════════════════════════════════════════════
+//  IMPORT FROM E5 TRACKER (read-only towards E5)
+// ══════════════════════════════════════════════
+const E5_MAP = [{"e5":"p9-dlp-copilot","ai":["p2-copilot-dlp"],"type":"ai_covers"},{"e5":"p9-labels-copilot","ai":["p2-extract"],"type":"same"},{"e5":"p9-labels-copilot","ai":["p2-label-priority","p2-labels-sp"],"type":"related"},{"e5":"p9-dspm-ai","ai":["p10-oversharing-assess"],"type":"e5_covers"},{"e5":"p9-dspm-ai","ai":["p2-dspm","p2-oneclick"],"type":"related"},{"e5":"p9-genai-discovery","ai":["p3-discovery","p3-risk"],"type":"e5_covers"},{"e5":"p9-genai-discovery","ai":["p3-newapp-policy"],"type":"related"},{"e5":"p9-agent-ca","ai":["p9-ca-agents","p9-risky-agents"],"type":"all_of"},{"e5":"p9-agentinventory","ai":["p9-inventory"],"type":"e5_covers"},{"e5":"p9-agentinventory","ai":["p4-inventory"],"type":"related"},{"e5":"p9-agentlifecycle","ai":["p9-sponsors"],"type":"related"},{"e5":"p9-agentgov","ai":["p4-review","p9-risk"],"type":"related"},{"e5":"p9-readiness","ai":["p10-blueprint","p7-usecases"],"type":"related"},{"e5":"p3-mde","ai":["p3-mde-onboard"],"type":"same"},{"e5":"p3-netprot","ai":["p3-netprotect"],"type":"same"},{"e5":"p5-shadow","ai":["p3-integration"],"type":"same"},{"e5":"p5-sanction","ai":["p3-block"],"type":"related"},{"e5":"p5-session","ai":["p3-session"],"type":"related"},{"e5":"p6-auditon","ai":["p2-audit"],"type":"same"},{"e5":"p6-labels","ai":["p2-sit-labels"],"type":"related"},{"e5":"p6-edlp","ai":["p2-endpointdlp"],"type":"related"},{"e5":"p6-adaptive","ai":["p2-adaptive"],"type":"ai_covers"},{"e5":"p6-irm","ai":["p2-irm-ai"],"type":"related"},{"e5":"p6-compl","ai":["p2-cc-ai"],"type":"related"},{"e5":"p6-retention","ai":["p2-retention-ai"],"type":"related"},{"e5":"p6-ediscovery-std","ai":["p2-ediscovery-ai"],"type":"related"},{"e5":"p6-riskanalytics","ai":["p2-dspm"],"type":"related"},{"e5":"p6-sam","ai":["p10-dag"],"type":"same"},{"e5":"p6-sam","ai":["p10-rac"],"type":"related"},{"e5":"p1-gsa","ai":["p8-license"],"type":"related"}];
+const E5_TITLE = {"p1-mfa":"MFA מופעל ל-100% מהמשתמשים","p1-legacy":"Legacy Authentication חסום ב-CA","p1-device":"Compliant Device Required לאפליקציות ארגוניות","p1-signin-risk":"Sign-in Risk CA Policy מופעלת (P2)","p1-user-risk":"User Risk CA Policy מופעלת (P2)","p1-pim":"PIM מוגדר לכל Admin Roles","p1-pim-groups":"PIM for Groups מוגדר","p1-cae":"Continuous Access Evaluation (CAE) + Strict Enforcement","p1-gsa":"Global Secure Access — מה כלול ב-E5 מול Entra Suite","p1-reviews":"Access Reviews רבעוניים מוגדרים","p1-passwordless":"Passwordless מוגדר (WHfB + Authenticator)","p1-breakglass":"Break-Glass × 2 מוגדר ומבוקר","p1-mdi":"MDI מחובר לכל Domain Controllers","p1-entitlement":"Entitlement Management (Access Packages) מוגדר","p1-lifecycle":"Lifecycle Workflows (Joiner/Mover/Leaver) מוגדרים","p1-authstrength":"Authentication Strengths מוגדרות (מעבר ל-CA-003)","p1-tap":"Temporary Access Pass (TAP) מוגדר","p1-passkeys":"Passkeys כברירת מחדל להתחברות (Entra ID rollout מ-1.9.2026)","p1-b2b":"External Identities Governance (B2B) מוגדר","p1-au":"Administrative Units (AU) מוגדרות — Multi-Country/BU","p1-tenantgov":"Microsoft Entra Tenant Governance — Shadow Tenants + Configuration Drift","p1-secadmin-delegate":"Security Administrator מורחב — תגובה מהירה ללא Global Admin","p2-enroll":"100% מהמכשירים enrolled ב-Intune","p2-compliance":"Compliance Policies מוגדרות לכל Platform","p2-block":"Non-compliant → Block access ל-CA","p2-autopilot":"Autopilot מוגדר למכשירים חדשים","p2-updates":"Windows Update / Autopatch מוגדר","p2-analytics":"Endpoint Analytics מופעל","p2-encrypt":"BitLocker/FileVault מופעל + escrow ל-Intune","p2-noadmin":"Local Admin הוסר מ-Standard Users","p2-mam":"iOS/Android MAM מוגדר ל-BYOD","p2-baselines":"Microsoft Security Baselines מוחלות","p2-settingscatalog":"Settings Catalog מנוהל (במקום ADMX ישנים)","p2-appprotection-eff":"App Protection Effectiveness נמדד","p2-remotehelp":"Remote Help מוגדר","p2-devicecleanup":"Device Cleanup Rules מוגדרות","p2-rbac":"Intune RBAC (Scope Tags + Role Assignments) מוגדר","p2-epm":"Endpoint Privilege Management (EPM) מופעל","p2-enterpriseapp":"Enterprise Application Management מוגדר","p2-cloudpki":"Microsoft Cloud PKI מוגדר","p3-mde":"MDE P2 מחובר לכל מכשיר (Windows + Mac + Linux)","p3-tamper":"Tamper Protection מופעל","p3-attackdisruption":"Automatic Attack Disruption מופעל ומכוון","p3-asr":"ASR Rules על Block Mode (אחרי Audit)","p3-cfa":"Controlled Folder Access מופעל","p3-netprot":"Network Protection מופעל","p3-tvm":"TVM — Exposure Score מכוסה שבועי","p3-air":"AIR — Automated Remediation מאושר","p3-live":"Live Response — מופעל לצוות SOC","p3-sensors":"MDI Sensors על כל Domain Controllers","p3-discovery":"Device Discovery מופעל (מכשירים לא מנוהלים)","p3-vulnremediate":"Vulnerability Remediation Workflow פעיל","p3-exposure":"Exposure Management (Attack Surface + Critical Assets)","p3-exposure-closure":"Exposure Management — % המלצות שנסגרו נמדד","p3-edrblock":"EDR in Block Mode מופעל (כש-AV צד שלישי הוא Primary)","p3-hunting":"Advanced Hunting (KQL) בשימוש שוטף","p3-isolation":"Device Isolation Playbook מוגדר","p3-indicators":"Indicator Management (IOCs) מנוהל","p3-threatexperts":"Microsoft Defender Experts מוגדר (Add-on, אם רלוונטי)","p3-devicecontrol":"Device Control — הגבלת גישה ל-Removable Storage (USB)","p4-safelinks":"Safe Links — כל users","p4-safeatt":"Safe Attachments — כל users + SharePoint","p4-antiphish":"Anti-Phishing — Impersonation VIP מוגדר","p4-zap":"ZAP (Zero-hour Auto Purge) מופעל","p4-dmarc":"DKIM + DMARC + SPF מוגדרים","p4-sim":"Attack Simulator — Simulation ראשון בוצע","p4-training":"Training מוגדר אוטומטית לנופלים","p4-explorer":"Threat Explorer — Analyst מכיר ועובד","p4-preset":"Preset Security Policies (Standard/Strict) + Priority Accounts מוגדרות","p4-tenantallowblock":"Tenant Allow/Block List מנוהל","p4-userreported":"User Reported Message Settings מוגדרות","p4-campaign":"Campaign Views נסקרות","p4-air":"AIR ל-Email (Automated Investigation & Response) פעיל","p4-threattrackers":"Threat Trackers נסקרים","p4-submission":"Submission Policies מוגדרות","p4-secops-mailbox":"SecOps Mailbox מוגדר (Dedicated Security Mailbox)","p5-shadow":"Shadow IT Discovery מופעל (MDE Integration)","p5-sanction":"Sanctioned / Unsanctioned Apps מסומנות","p5-session":"MDCA Session Controls על ה-Apps הרגישים","p5-block-dl":"Block Download על BYOD Devices","p5-oauth":"OAuth App Governance מוגדר","p5-anomaly":"Anomaly Detection Policies מופעלות","p5-connectors":"App Connectors (API-based) מחוברים","p5-govactions":"Governance Actions אוטומטיות מוגדרות","p5-filepolicy":"File Policies מוגדרות","p5-activitypolicy":"Activity Policies מוגדרות","p5-impossibletravel":"Impossible Travel Detection מכוונן","p5-alerttuning":"MDCA Alert Tuning — תהליך קבוע","p6-labels":"Sensitivity Labels מפורסמות לכל הארגון","p6-autolabel":"Auto-Labeling Policy מוגדרת","p6-dlp":"DLP Policies — Audit ואחר כך Enforce","p6-edlp":"Endpoint DLP מופעל","p6-irm":"Insider Risk Management — 3+ Policies","p6-hr":"HR Connector מחובר (עזיבה / גיוס)","p6-compl":"Communication Compliance — לפי רגולציה","p6-audit":"Audit Premium — 180 יום retention","p6-retention":"Retention Policies מוגדרות","p6-dlpquarantine":"DLP File Quarantine (SharePoint/OneDrive) מופעל","p6-retentionlabels":"Retention Labels (ברמת פריט) מוגדרות ו-Published","p6-records":"Records Management (רשומות רגולטוריות) מוגדר","p6-ediscovery-std":"eDiscovery (Standard) מוגדר","p6-ediscovery-premium":"eDiscovery Premium + Legal Hold מוגדרים","p6-datamap":"Purview Data Map / Unified Catalog מוגדר","p6-classanalytics":"Data Classification Analytics נסקר","p6-sam":"SharePoint Advanced Management — Data Access Governance + Site Access Reviews","p6-adaptive":"Adaptive Protection (סיכון דינמי + DLP/IRM) מוגדר","p6-losstrends":"Data Loss Trends נסקרים","p6-riskanalytics":"Data Risk Analytics (DSPM Recommendations) מיושם","p6-infobarriers":"Information Barriers מוגדרות (אם רלוונטי)","p7-workspace":"Sentinel Workspace מוגדר","p7-e5conn":"E5 Connector מחובר (Defender data חינם)","p7-entra":"Entra ID Connector מחובר","p7-m365":"M365 / Purview Connector מחובר","p7-rules":"Analytics Rules מופעלות (לפחות 20)","p7-playbook":"Response Playbook לאירועים High-Severity","p7-ueba":"UEBA מופעל ב-Sentinel","p7-ti":"Threat Intelligence Connector מחובר","p7-hunting":"Weekly Threat Hunting Session","p7-review":"Monthly Security Review + Secure Score","p7-pentest":"Quarterly Penetration Testing","p7-tabletop":"Annual Tabletop Exercise (IR Simulation)","p7-socmaturity":"SOC Maturity Assessment מבוצע","p7-mitre":"MITRE ATT&CK Coverage נמדד","p7-connectorhealth":"Connector Health מנוטר","p7-automationpct":"Incident Automation % נמדד","p7-logsource":"Log Source Coverage נבדק מול Assets","p7-mssp":"MSSP Integration מוגדר (אם רלוונטי)","p7-watchlists":"Watchlists מנוהלות","p7-automationrules":"Automation Rules (Orchestration חוצה-Playbooks) מוגדרות","p7-contenthub":"Content Hub Solutions מותקנות","p7-asim":"ASIM (Advanced Security Information Model) בשימוש","p7-datalake":"Sentinel Data Lake — Table Insights + אסטרטגיית Retention","p7-detectionsascode":"Detections-as-Code (Sentinel Repositories + CI/CD)","p8-naming":"Naming Convention מיושמת (CA-XXX-Action-Target)","p8-breakglass":"Break Glass excluded מכל פוליסות CA","p8-mfa-all":"CA-001: MFA נדרש לכל המשתמשים","p8-legacy":"CA-002: Legacy Authentication חסום לחלוטין","p8-mfa-admin":"CA-003: Phishing-Resistant MFA לאדמינים","p8-device":"CA-010: Compliant Device לאפליקציות ארגוניות","p8-locations":"CA-020: Named Locations + חסימת מדינות","p8-signin-risk":"CA-030: Block High Sign-in Risk (P2)","p8-user-risk":"CA-032: Block High User Risk + Force PW Change (P2)","p8-session":"CA-050: Session Controls — Sign-in Frequency","p8-mam":"CA-060: App Protection Policy ל-Mobile BYOD","p8-reportonly":"Report-Only מעוקב — Workbook פעיל","p8-tokenprotect":"CA-070: Token Protection (Session מוגן למכשיר)","p9-copilot":"Security Copilot מופעל ומוטמע (Embedded Experiences)","p9-dspm-ai":"Purview DSPM for AI — Oversharing Assessment רץ","p9-agent-ca":"Microsoft Entra Agent ID — CA + ID Protection for Agents מוגדר","p9-genai-discovery":"Generative AI App Discovery מופעל (MDCA)","p9-readiness":"Copilot Readiness Assessment בוצע","p9-labels-copilot":"Sensitivity Labels אוכפים הרשאות ב-Copilot","p9-accessgov":"AI Access Governance (מי רשאי להשתמש ב-Copilot/Agents)","p9-agentgov":"Agent Governance Framework מוגדר","p9-agentinventory":"Agent Inventory מלא ומעודכן","p9-agentlifecycle":"Agent Lifecycle Management מוגדר","p1-gacount":"Global Administrators — מספר מינימלי (עד 5) וללא חשבונות משותפים","p1-adminaccts":"חשבונות Admin ייעודיים (Cloud-only, נפרדים מחשבון יומיומי)","p1-consent":"User Consent לאפליקציות מוגבל + Admin Consent Workflow","p1-sspr":"SSPR מופעל לכל המשתמשים עם 2 שיטות + Registration נאכף","p1-pwprotect":"Password Protection (Banned Passwords) + Smart Lockout מכוונן","p1-smsvoice":"הערכת תלות ב-SMS/Voice (MFA ו-SSPR) לפני ביטול Microsoft Telephony","p1-authmethods":"Authentication Methods Policy מאוחד (סיום Legacy MFA/SSPR + Per-user MFA)","p1-authenticator":"Microsoft Authenticator מקושח (Number Matching + Additional Context)","p1-stale":"חשבונות Stale/Inactive (90+ יום) מנוהלים","p1-appreg":"App Registrations & Service Principals — סודות, בעלים והרשאות","p1-hybrid":"תקינות Hybrid Identity (Entra Connect / Cloud Sync) — אם רלוונטי","p1-ispm":"Identity Security Posture (ISPM) — המלצות MDI נסקרות","p1-mscapolicies":"Microsoft-managed Conditional Access Policies נסקרו","p2-osversions":"מערכות הפעלה ותוכנות בתמיכה (Windows 10, Win11, Server, Office)","p2-laps":"Windows LAPS פעיל לכל מכשיר Windows","p2-avhealth":"Defender Antivirus בריא (Real-time, Cloud Protection, Signatures, Firewall)","p2-secureboot":"Secure Boot — עדכון תעודות 2023 (פקיעת CA 2011)","p2-credguard":"Credential Guard + HVCI (VBS) מופעלים","p3-sensorhealth":"בריאות Sensor MDE — Active, ללא Misconfigured/Impaired","p3-rbac":"Defender Unified RBAC + Device Groups מוגדרים","p4-extfwd":"Auto-forwarding חיצוני חסום + Inbox Rules חשודים נסרקים","p4-smtpauth":"SMTP AUTH (Basic) כבוי — מיגרציה ל-OAuth/Graph","p4-directsend":"Direct Send מנוהל — RejectDirectSend","p4-legacyprotos":"פרוטוקולי Legacy (POP/IMAP) כבויים למי שלא צריך","p4-sharedmbx":"Shared Mailbox — Sign-in חסום וללא רישיון","p4-transport":"Mail Flow Rules ו-Connectors נסקרו (ללא Bypass של סינון)","p6-auditon":"Unified Audit Log מופעל ומחזיר אירועים","p6-spo-sharing":"SharePoint/OneDrive External Sharing מוקשח","p6-teams-external":"Teams External Access, Guests ו-Meetings מוקשחים","p6-m365groups":"Microsoft 365 Groups — יצירה, Expiration ו-Ownerless נשלטים","p6-lockbox":"Customer Lockbox מופעל","p6-dataowners":"Data Owners מוגדרים לאתרים/Repositories קריטיים","p7-irprocess":"Incident Response Process מתועד (Roles, SLA לפי Severity, On-call)","p7-adminalerts":"התראות על שינויי Tenant רגישים (Admin role, CA, Forwarding, Delegation)","p7-docs":"תיעוד Tenant (As-built, Admin Runbooks, Change Process) מעודכן","p7-backup":"גיבוי נתוני M365 והתאוששות מ-Ransomware נבדקו","p8-exclusions":"Exclusions ב-CA Policies נסקרו — כל חריג מתועד עם נימוק","p8-coverage":"CA Coverage Gaps — אין Apps/Platforms/Clients שלא מכוסים ב-MFA","p1-adminlic":"חשבונות Admin עם רישיון מצומצם (ללא Exchange/Teams/SharePoint)","p1-pwnoexpire":"סיסמאות ללא תפוגה (בשילוב MFA והגנת סיסמאות)","p1-idlesession":"Idle session timeout למכשירים לא מנוהלים (עד 3 שעות)","p1-appregblock":"משתמשים רגילים לא יכולים לרשום אפליקציות (App registrations)","p1-tenantcreate":"משתמשים רגילים לא יכולים ליצור Tenants","p1-secgroups":"יצירת Security Groups מוגבלת למנהלים","p1-devjoin":"הצטרפות מכשירים ל-Entra מוגבלת, עם תקרת מכשירים למשתמש","p1-joinadmin":"הרשאות Local Admin בזמן Entra Join מוגבלות","p1-bitlockerkeys":"משתמשים לא יכולים לשחזר מפתחות BitLocker בעצמם","p1-guestaccess":"גישת Guests מוגבלת (Guest user access restrictions)","p1-guestinvite":"הזמנת Guests מוגבלת לתפקידים מוגדרים","p1-allowdomains":"הזמנות שיתוף פעולה רק לדומיינים מאושרים","p1-appsecret":"מדיניות סודות אפליקציה: חסימת סיסמאות ותוקף עד 180 יום","p1-appcert":"תוקף תעודות אפליקציה מוגבל (עד 180 יום)","p1-sysmfa":"System-preferred MFA מופעל","p1-emailotp":"שיטת Email OTP כבויה","p1-companion":"Authenticator באפליקציות נלוות כבוי","p1-pimapproval":"הפעלת Global Admin ו-Privileged Role Admin דורשת אישור","p2-nopolicy":"מכשירים ללא Compliance policy מסומנים Not compliant","p2-personalblock":"רישום מכשירים אישיים חסום כברירת מחדל","p4-attachfilter":"Common attachment types filter ופילטר קבצים מקיף","p4-malwarenotify":"התראה על תוכנה זדונית משולחים פנימיים","p4-spamnotify":"התראות על שליחת ספאם יוצא מוגדרות","p4-outboundlimits":"מגבלות שליחה יוצאות מוגדרות (ספאם יוצא)","p4-allowlists":"אין דומיינים/שולחים ברשימת Allow באנטי-ספאם נכנס","p4-connfilter":"Connection filter: IP Allow List ו-Safe list כבויים","p4-extsender":"דואר מגורמים חיצוניים מסומן (External tag)","p4-addins":"התקנת Outlook add-ins על ידי משתמשים חסומה","p4-personalaccts":"חיבור חשבונות דוא״ל אישיים ל-Outlook חסום","p4-modernauth":"Modern authentication ב-Exchange Online מופעל","p4-mailtips":"MailTips מופעלים למשתמשים","p4-owastorage":"ספקי אחסון חיצוניים ב-Outlook on the web חסומים","p4-mbxaudit":"Mailbox auditing פעיל ללא עקיפות (AuditBypass)","p4-calsharing":"שיתוף יומנים עם גורמים חיצוניים כבוי","p6-userapps":"User owned apps and services מוגבלים","p6-forms-phish":"Forms: הגנת פישינג פנימית מופעלת","p6-thirdparty":"אחסון צד שלישי ב-Microsoft 365 on the web חסום","p6-bookings":"דפי Bookings משותפים מוגבלים למשתמשים נבחרים","p6-spo-modernauth":"SharePoint דורש Modern authentication (אין Legacy)","p6-spo-b2b":"שילוב SharePoint/OneDrive עם Entra B2B מופעל","p6-od-sharing":"שיתוף ב-OneDrive לא פתוח יותר מאשר ב-SharePoint","p6-spo-reshare":"אורחים לא יכולים לשתף פריטים שאינם בבעלותם","p6-spo-domains":"שיתוף חיצוני מוגבל לרשימת דומיינים","p6-spo-linkdefault":"קישור שיתוף ברירת מחדל: אנשים ספציפיים, הרשאת View","p6-spo-sgroup":"שיתוף חיצוני מוגבל לקבוצת אבטחה","p6-spo-guestexpire":"גישת אורחים לאתר/OneDrive פגה אוטומטית","p6-spo-otp":"אימות מחדש עם קוד אימות מוגבל (עד 15 יום)","p6-spo-infected":"הורדת קבצים נגועים ב-SharePoint חסומה","p6-dlp-teams":"DLP מכסה הודעות Teams (צ׳אט וערוצים)","p6-teams-storage":"שיתוף קבצים ב-Teams רק לשירותי ענן מאושרים","p6-teams-chanemail":"שליחת דוא״ל לכתובת ערוץ Teams חסומה","p6-teams-extdomains":"External access ב-Teams מוגבל לדומיינים מאושרים","p6-teams-unmanaged":"תקשורת עם משתמשי Teams לא מנוהלים (אישיים) חסומה","p6-teams-trial":"תקשורת עם Tenants בגרסת ניסיון חסומה","p6-teams-apps":"App permission policies ב-Teams מוגדרות","p6-teams-anon":"משתתפים אנונימיים לא יכולים להצטרף או להתחיל פגישה","p6-teams-lobby":"עקיפת Lobby רק לאנשי הארגון, חייגים נכנסים ממתינים","p6-teams-chat":"צ׳אט פגישה חסום לאנונימיים ולחיצוניים","p6-teams-control":"משתתפים חיצוניים לא יכולים לתת או לבקש שליטה","p6-teams-presenter":"רק מארגנים ומארגנים משותפים יכולים להציג","p6-teams-recording":"הקלטת פגישות כבויה כברירת מחדל","p6-teams-report":"משתמשים יכולים לדווח על איומי אבטחה ב-Teams","p9-dlp-copilot":"DLP מכסה את Microsoft 365 Copilot","p6-fab-guests":"Fabric: גישת אורחים וגלישה בתוכן מוגבלות","p6-fab-invite":"Fabric: הזמנת אורחים חיצוניים מוגבלת","p6-fab-publishweb":"Fabric: Publish to web חסום","p6-fab-visuals":"Fabric: ויזואליזציות R ו-Python כבויות","p6-fab-labels":"Fabric: Sensitivity labels מופעלים","p6-fab-links":"Fabric: קישורי שיתוף לכל הארגון מוגבלים","p6-fab-extshare":"Fabric: שיתוף חיצוני של Semantic models מוגבל","p6-fab-reskey":"Fabric: אימות ResourceKey חסום","p6-fab-sp":"Fabric: גישת Service principals ל-APIs מוגבלת","p8-devicecode":"CA: זרימת Device code חסומה","p8-authtransfer":"CA: Authentication transfer חסום","p8-adminsession":"CA: Sign-in frequency וסשן לא מתמיד למנהלים","p8-regsecinfo":"CA: רישום Security info דורש מכשיר מנוהל או מיקום מהימן","p8-intuneenroll":"CA: Sign-in frequency לרישום Intune = Every time"};
+const E5_ST = {done:'✅ Pass', partial:'◐ חלקי', fail:'❌ לא מיושם', na:'— לא רלוונטי', pending:'טרם נבדק'};
+const E5_REL = {same:'זהה', e5_covers:'E5 מכסה', ai_covers:'AI מחמיר', all_of:'צירוף', related:'קשור בלבד'};
+let _e5Clients = [], _e5Rows = [];
+const _e5norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u0590-\u05ff]+/g, '');
+const _e5last = c => (c.activityLog && c.activityLog[0] && c.activityLog[0].timestamp) || c.createdAt || '';
+
+async function _e5LoadClients() {
+  const byId = {};
+  try { (JSON.parse(localStorage.getItem('e5tracker_v2') || '{}').clients || []).forEach(c => { byId[c.id] = Object.assign(c, {_src: 'דפדפן'}); }); } catch (e) {}
+  let spNote = '';
+  if (SP_CONFIG.enabled && _msal && _msal.getAllAccounts().length) {
+    try {
+      const sid = await _siteIdCached();
+      const lists = await graph('GET', `/sites/${sid}/lists?$select=id,displayName&$top=200`);
+      const l = (lists.value || []).find(x => x.displayName === 'E5_Clients');
+      if (l) {
+        const res = await graph('GET', `/sites/${sid}/lists/${l.id}/items?$expand=fields($select=Title,ClientId,DataJson)&$top=500`);
+        (res.value || []).forEach(it => {
+          try { const c = JSON.parse(it.fields.DataJson); const o = byId[c.id];
+            if (!o || _e5last(c) >= _e5last(o)) byId[c.id] = Object.assign(c, {_src: 'SharePoint'}); } catch (e) {}
+        });
+      }
+    } catch (e) { spNote = 'SharePoint לא נקרא (' + e.message + '), מוצגים רק לקוחות שנשמרו בדפדפן הזה.'; }
+  } else spNote = 'לא מחובר ל-SharePoint: מוצגים רק לקוחות E5 שנשמרו בדפדפן הזה. התחבר כדי לראות את כולם.';
+  return {list: Object.values(byId).filter(c => c && c.items).sort((a, b) => a.name.localeCompare(b.name)), spNote};
+}
+
+async function openE5Import() {
+  const c = getClient(currentClientId); if (!c) return;
+  document.getElementById('modal-e5import').classList.add('open');
+  document.getElementById('e5imp-body').innerHTML = '<div style="padding:20px;text-align:center">טוען לקוחות מה-E5 Tracker...</div>';
+  const sel = document.getElementById('e5imp-client'); sel.innerHTML = '';
+  const {list, spNote} = await _e5LoadClients();
+  _e5Clients = list;
+  window._e5SpNote = spNote;
+  if (!list.length) {
+    document.getElementById('e5imp-body').innerHTML = '<div class="alert alert-warning">לא נמצאו לקוחות ב-E5 Tracker. ' + escHtml(spNote) + '</div>';
+    document.getElementById('e5imp-apply').disabled = true; return;
+  }
+  const want = (c.e5Link && c.e5Link.id) || '';
+  const byName = list.find(x => _e5norm(x.name) === _e5norm(c.name)) || list.find(x => _e5norm(x.name).includes(_e5norm(c.name)) || _e5norm(c.name).includes(_e5norm(x.name)));
+  const pick = list.find(x => x.id === want) || byName;
+  sel.innerHTML = (pick ? '' : '<option value="">בחר לקוח...</option>') + list.map(x => `<option value="${x.id}" ${pick && pick.id === x.id ? 'selected' : ''}>${escHtml(x.name)} (${x._src})</option>`).join('');
+  e5ImpRender();
+}
+
+function e5ImpRender() {
+  const c = getClient(currentClientId), e = _e5Clients.find(x => x.id === document.getElementById('e5imp-client').value);
+  const body = document.getElementById('e5imp-body'), btn = document.getElementById('e5imp-apply');
+  if (!e) { body.innerHTML = '<div class="alert alert-warning">בחר את הלקוח המתאים ב-E5 Tracker.</div>'; btn.disabled = true; return; }
+  const ai = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+  _e5Rows = []; const seen = new Set(), hints = [];
+  E5_MAP.forEach(m => {
+    const es = (e.items[m.e5] && e.items[m.e5].status) || 'pending';
+    m.ai.forEach(a => {
+      if (!ai[a]) return;
+      const cur = (c.items[a] && c.items[a].status) || 'pending';
+      let to = null;
+      if ((m.type === 'same' || m.type === 'e5_covers') && es === 'done') to = 'done';
+      else if (m.type === 'same' && ['partial', 'fail', 'na'].includes(es)) to = es;
+      if (to && !seen.has(a)) {
+        seen.add(a);
+        _e5Rows.push({a, e5: m.e5, type: m.type, to, cur, notes: (e.items[m.e5] && e.items[m.e5].notes) || '',
+          state: cur === to ? 'same' : cur === 'pending' ? 'new' : 'conflict', checked: cur === 'pending' && to === 'done'});
+      } else if (es !== 'pending') hints.push({a, e5: m.e5, type: m.type, es, cur});
+    });
+  });
+  const act = _e5Rows.filter(r => r.state !== 'same'), same = _e5Rows.filter(r => r.state === 'same');
+  const row = (r, i) => `<tr><td><input type="checkbox" data-i="${i}" ${r.checked ? 'checked' : ''}></td>
+    <td><b>${escHtml(ai[r.a].title)}</b></td><td>${escHtml(E5_TITLE[r.e5])} <span style="color:#64748b;font-size:.72rem">(${E5_REL[r.type]})</span></td>
+    <td>${E5_ST[r.cur]}${r.state === 'conflict' ? ' <span style="color:#b45309;font-weight:700">⚠ שונה</span>' : ''}</td><td><b>${E5_ST[r.to]}</b></td></tr>`;
+  const th = '<tr><th></th><th>בקרת AI</th><th>מקור ב-E5</th><th>עכשיו ב-AI</th><th>יקבל</th></tr>';
+  const tbl = 'width:100%;border-collapse:collapse;font-size:.8rem';
+  body.innerHTML = `
+    ${window._e5SpNote ? '<div class="alert alert-warning" style="font-size:.8rem">' + escHtml(window._e5SpNote) + '</div>' : ''}
+    <div style="font-size:.84rem;margin:6px 0 10px"><b>${act.length}</b> בקרות לעדכון · <b>${same.length}</b> כבר תואמות · <b>${hints.length}</b> רמזים (נשמרים ליד הבקרה, בלי שינוי סטטוס)</div>
+    ${act.length ? `<table style="${tbl}" class="e5imp-t">${th}${_e5Rows.map((r, i) => r.state === 'same' ? '' : row(r, i)).join('')}</table>`
+      : '<div class="alert" style="background:#f1f5f9">אין סטטוסים להעביר. ב-E5 צריך Pass (או סטטוס בבדיקה זהה) בבקרות הממופות.</div>'}
+    ${hints.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">רמזים מ-E5 (${hints.length})</summary>
+      <table style="${tbl};margin-top:6px"><tr><th>בקרת AI</th><th>בקרה ב-E5</th><th>קשר</th><th>סטטוס ב-E5</th></tr>
+      ${hints.map(h => `<tr><td>${escHtml(ai[h.a].title)}</td><td>${escHtml(E5_TITLE[h.e5])}</td><td>${E5_REL[h.type]}</td><td>${E5_ST[h.es]}</td></tr>`).join('')}</table></details>` : ''}`;
+  body.querySelectorAll('table th,table td').forEach(x => { x.style.padding = '6px'; x.style.borderBottom = '1px solid #e2e8f0'; x.style.textAlign = 'right'; x.style.verticalAlign = 'top'; });
+  btn.disabled = false;
+}
+
+function e5ImpApply() {
+  const c = getClient(currentClientId), e = _e5Clients.find(x => x.id === document.getElementById('e5imp-client').value);
+  if (!c || !e) return;
+  const picked = [...document.querySelectorAll('#e5imp-body input[type=checkbox]:checked')].map(x => _e5Rows[+x.dataset.i]);
+  const today = new Date().toISOString().split('T')[0];
+  picked.forEach(r => {
+    const d = c.items[r.a] || {status: 'pending', date: '', assignee: '', notes: '', blocker: '', priority: ITEMS.find(i => i.id === r.a).priority};
+    const imp = `יובא מ-E5 Tracker (${E5_TITLE[r.e5]}: ${E5_ST[r.to]})${r.notes ? ': ' + r.notes : ''}`;
+    c.items[r.a] = Object.assign({}, d, {status: r.to, date: r.to === 'done' ? (d.date || today) : d.date, notes: d.notes ? d.notes + '\n' + imp : imp});
+    logActivity(c.id, r.a, r.to === 'done' ? 'done' : r.to === 'partial' ? 'partial' : r.to === 'fail' ? 'fail' : 'note', imp);
+  });
+  // Hints: the E5 status of every mapped control, shown as a small badge next to the AI control.
+  const hints = {};
+  E5_MAP.forEach(m => m.ai.forEach(a => { const es = (e.items[m.e5] && e.items[m.e5].status) || 'pending';
+    if (es !== 'pending') (hints[a] = hints[a] || []).push({e5: m.e5, st: es, type: m.type}); }));
+  c.e5Hints = hints;
+  c.e5Link = {id: e.id, name: e.name, at: new Date().toISOString()};
+  save(c.id);
+  document.getElementById('modal-e5import').classList.remove('open');
+  renderClientView();
+  toast(`📥 ${picked.length} בקרות עודכנו מה-E5 Tracker (${e.name})`, 'success');
+}
+
+function e5Badge(c, id) {
+  const h = c.e5Hints && c.e5Hints[id]; if (!h || !h.length) return '';
+  const best = h.find(x => x.st === 'done') || h[0];
+  const tip = h.map(x => E5_TITLE[x.e5] + ': ' + E5_ST[x.st] + ' (' + E5_REL[x.type] + ')').join(' | ');
+  return ` <span title="${escHtml(tip).replace(/"/g, '&quot;')}" style="display:inline-block;font-size:.68rem;background:#ede9fe;color:#5b21b6;border-radius:4px;padding:0 5px">E5: ${E5_ST[best.st]}</span>`;
+}
+
 function toast(msg, type) {
   const t = document.getElementById('toast');
   t.textContent = msg;
